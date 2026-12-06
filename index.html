@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
     (function() {
-        var v = '2026.9.14-v1';
+        var v = '2025.06.15-2';
         if (localStorage.getItem('ka_ver') !== v) {
         localStorage.setItem('ka_ver', v);
         location.reload(true);
         }
     })();
     </script>
-    <title>卡卡查克 · 雪原冒险</title>
+    <title>卡卡查克 · 雪原冒险日志</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
     <style>
         :root {
@@ -30,6 +30,9 @@
             --radius-sm: 8px;
             --shadow: 0 4px 24px #00000055;
             --transition: 0.25s ease;
+            /* 补充缺失的变量：此前 --border / --panel 未定义，导致描边与按钮底色失效 */
+            --border: rgba(255, 255, 255, 0.14);
+            --panel: rgba(18, 24, 36, 0.86);
             
             /* 磨砂面板变量（纯半透明，无模糊） */
             --glass-bg: rgba(255, 255, 255, 0.08);
@@ -260,19 +263,187 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #2a3a50; border-radius: 2px; }
 
-        .tomato-display { font-size: 2.4rem; font-weight: 700; text-align: center; color: #f0c040; margin: 8px 0; font-variant-numeric: tabular-nums; }
-        .tomato-preset { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-        .tomato-preset .btn { font-size: 0.75rem; padding: 4px 10px; }
-        .tomato-custom {
-            padding: 4px 6px;
+        /* ========== 番茄钟 ========== */
+        .tomato-section {
+            position: relative;
+            flex-shrink: 0;
             border-radius: 16px;
+            padding: 12px 14px 12px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
             border: 1px solid var(--glass-border);
-            background: var(--glass-bg);
-            color: var(--text);
-            font-size: 0.75rem;
-            width: 70px;
-            text-align: center;
+            box-shadow: var(--glass-highlight);
+            transition: box-shadow 0.5s ease, border-color 0.5s ease;
+            overflow: hidden;
         }
+        .tomato-section::before {
+            content: '';
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 240px; height: 240px;
+            background: radial-gradient(circle, rgba(240, 192, 64, 0.18), transparent 70%);
+            pointer-events: none;
+            opacity: 0.6;
+            transition: opacity 0.6s ease;
+        }
+        .tomato-section.is-running {
+            border-color: rgba(240, 192, 64, 0.45);
+            box-shadow: 0 0 0 1px rgba(240, 192, 64, 0.15), 0 8px 30px rgba(240, 160, 64, 0.18);
+        }
+        .tomato-section.is-running::before { opacity: 1; animation: tomatoGlow 3.2s ease-in-out infinite alternate; }
+        .tomato-section.is-paused { border-color: rgba(126, 184, 218, 0.45); }
+        @keyframes tomatoGlow { from { transform: scale(0.92); opacity: 0.55; } to { transform: scale(1.08); opacity: 1; } }
+
+        .tomato-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+        .tomato-head h4 { margin: 0; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 6px; font-weight: 700; }
+        .tomato-emoji { display: inline-block; filter: drop-shadow(0 0 6px rgba(255, 120, 80, 0.45)); }
+        .tomato-section.is-running .tomato-emoji { animation: tomatoBob 2.4s ease-in-out infinite; }
+        @keyframes tomatoBob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-2px) rotate(3deg); } }
+        .tomato-phase {
+            font-size: 0.7rem;
+            color: var(--text2);
+            padding: 2px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.05);
+            white-space: nowrap;
+        }
+        .tomato-section.is-running .tomato-phase { color: #ffd98a; border-color: rgba(240, 192, 64, 0.5); }
+
+        .tomato-main { display: flex; align-items: center; gap: 16px; }
+        .tomato-dial { position: relative; width: 128px; height: 128px; flex-shrink: 0; }
+        .tomato-ring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+        .tomato-ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.09); stroke-width: 8; }
+        .tomato-ring-fg {
+            fill: none;
+            stroke: url(#tomatoGrad);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.9s linear;
+            filter: drop-shadow(0 0 6px rgba(240, 192, 64, 0.55));
+        }
+        .tomato-section.is-running .tomato-ring-fg { animation: ringBreath 3s ease-in-out infinite; }
+        @keyframes ringBreath { 0%, 100% { filter: drop-shadow(0 0 5px rgba(240, 192, 64, 0.45)); } 50% { filter: drop-shadow(0 0 12px rgba(240, 192, 64, 0.85)); } }
+        .tomato-center {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 0 18px;
+        }
+        .tomato-display {
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: var(--gold);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+            line-height: 1.05;
+            text-shadow: 0 0 18px rgba(240, 192, 64, 0.35);
+        }
+        .tomato-section.is-paused .tomato-display { color: #9fd0ec; text-shadow: none; opacity: 0.85; }
+        .tomato-sub {
+            margin-top: 4px;
+            font-size: 0.62rem;
+            line-height: 1.3;
+            color: var(--text2);
+            max-height: 2.6em;
+            overflow: hidden;
+        }
+
+        .tomato-controls { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+        .tomato-preset { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .tomato-chip {
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text2);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .tomato-chip span { font-size: 0.62rem; margin-left: 1px; opacity: 0.8; }
+        .tomato-chip:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+        .tomato-chip.active { background: rgba(240, 192, 64, 0.16); border-color: rgba(240, 192, 64, 0.6); color: var(--gold); }
+        .tomato-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+        .tomato-custom {
+            padding: 3px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.18);
+            color: var(--text);
+            font-size: 0.72rem;
+            width: 74px;
+            text-align: center;
+            outline: none;
+        }
+        .tomato-custom:focus { border-color: var(--accent); }
+        .tomato-custom:disabled { opacity: 0.45; }
+        .tomato-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .tomato-actions .btn { font-size: 0.76rem; padding: 5px 12px; }
+        .tomato-actions .btn-outline { border-color: var(--border); }
+        .tomato-main-btn { min-width: 84px; }
+        .tomato-task-input {
+            width: 100%;
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.16);
+            color: var(--text);
+            font-size: 0.76rem;
+            outline: none;
+            transition: var(--transition);
+        }
+        .tomato-task-input:focus { border-color: var(--accent); box-shadow: 0 0 8px rgba(94, 176, 229, 0.25); }
+        .tomato-progress {
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+        .tomato-progress-fill {
+            height: 100%;
+            width: 0;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ff8a5c, #f0c040 55%, #7ee0b8);
+            transition: width 0.9s linear;
+            box-shadow: 0 0 10px rgba(240, 192, 64, 0.5);
+        }
+        .tomato-festival-hint { font-size: 0.68rem; color: var(--gold); line-height: 1.4; }
+
+        .tomato-drop-area { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--glass-border); font-size: 0.7rem; color: var(--text2); }
+        .tomato-drop-area .drop-header { font-weight: 600; margin-bottom: 2px; }
+        .drop-list { list-style: none; padding: 0; margin: 4px 0 0; max-height: 76px; overflow-y: auto; }
+        .drop-list li { padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.7rem; }
+        .drop-rarity { display: inline-block; padding: 0 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); margin-right: 4px; color: var(--gold); }
+
+        .checkin-scroll { flex: 1; overflow-y: auto; min-height: 0; margin-bottom: 12px; }
+        .checkin-summary { font-size: 0.82rem; color: var(--text2); margin: 4px 0 8px; }
+        .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+        .hint-text { font-size: 0.75rem; color: var(--text2); }
+        .panel-divider { border: none; border-top: 1px solid var(--glass-border); margin: 0 0 10px; }
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text2); font-size: 0.9rem; padding: 0 20px; text-align: center; gap: 4px; }
+        .empty-icon { font-size: 2.5rem; margin-bottom: 4px; }
+        .empty-sub { font-size: 0.8rem; color: #64748b; }
+        .empty-tip { font-size: 0.75rem; color: #475569; }
+        /* 旅行者状态条上的天气 / 帐篷标签（此前缺少样式，会挤成一团） */
+        .weather-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.72rem;
+            line-height: 1;
+            padding: 4px 9px;
+            border-radius: 999px;
+            color: var(--text2);
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid var(--glass-border);
+            white-space: nowrap;
+        }
+        .checkin-list .editable-task { cursor: text; border-bottom: 1px dashed transparent; }
+        .checkin-list .editable-task:hover { border-bottom-color: var(--accent); color: var(--text); }
+        .card-item .card-actions .btn { flex: 1 1 auto; }
+        .checkin-list .btn-delete-checkin { background: none; border: none; color: #e05555; cursor: pointer; font-size: 1rem; padding: 0 4px; border-radius: 6px; }
+        .checkin-list .btn-delete-checkin:hover { background: rgba(224, 85, 85, 0.15); }
+        .inline-edit { width: 80%; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--accent); background: rgba(0, 0, 0, 0.25); color: var(--text); font-size: 0.85rem; outline: none; }
 
         @media (max-width: 768px) {
             .main-layout { flex-direction: column; gap: 12px; }
@@ -287,28 +458,15 @@
             .input-row { flex-direction: column; gap: 8px; }
             .input-row input.dur-input { flex: none; width: 100%; }
             .card-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-            .tomato-display { font-size: 2.2rem; margin: 10px 0; }
+            /* 番茄钟：窄屏改为纵向布局 */
+            .tomato-main { flex-direction: column; gap: 10px; }
+            .tomato-dial { width: 150px; height: 150px; }
+            .tomato-display { font-size: 2.1rem; }
+            .tomato-controls { width: 100%; }
             .tomato-preset { justify-content: center; }
-            .tomato-preset .btn {
-                font-size: 0.75rem;
-                padding: 4px 10px;
-                background: var(--glass-bg);
-                border: 1px solid var(--glass-border);
-                color: var(--text);
-            }
-            .tomato-section > div:last-child { flex-wrap: wrap; gap: 8px; }
-            .tomato-section > div:last-child .btn,
-            .tomato-section > div:last-child input {
-                flex: 1 0 auto;
-                width: 120px;
-                padding: 4px 8px;
-                border-radius: 16px;
-                border: 1px solid var(--glass-border);
-                background: var(--glass-bg);
-                color: var(--text);
-                font-size: 0.78rem;
-            }
-            #tomatoTaskInput { width: 100% !important; }
+            .tomato-actions { justify-content: center; }
+            .tomato-actions .btn { flex: 1 1 auto; }
+            .tomato-task-input { width: 100%; }
             .adventure-meta { flex-direction: column; align-items: flex-start; gap: 6px; }
             .glass,
             .traveler-bar,
@@ -484,25 +642,6 @@
         .dream-dark-overlay.active {
             opacity: 1;
         }
-        .tomato-drop-area {
-            margin-top: 8px;
-            border-top: 1px solid var(--border);
-            padding-top: 6px;
-            font-size: 0.7rem;
-            color: #b0c8d8;
-        }
-        .drop-list {
-            list-style: none;
-            padding: 0;
-            margin: 4px 0 0 0;
-            max-height: 80px;
-            overflow-y: auto;
-        }
-        .drop-list li {
-            padding: 2px 0;
-            border-bottom: 1px solid #1a2a3a;
-            font-size: 0.68rem;
-        }
                 /* ========== 主题配色定义 ========== */
         body {
             transition: background-color 0.8s ease, background-image 0.8s ease;
@@ -580,116 +719,87 @@
         .theme-toggle-btn:active {
             transform: scale(0.9);
         }
-        /* ========== 安瑟小猫聊天 ========== */
-        /* 安瑟聊天窗口 - 大气不透明 */
-        .anser-chat {
-            position: fixed; bottom: 90px; right: 24px;
-            width: 330px; max-height: 460px;
-            background: #1a1e2a;               /* 深色不透明卡片 */
-            border: 1px solid #2a3040;
-            border-radius: var(--radius);
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-            z-index: 99;
-            display: flex; flex-direction: column;
-            overflow: hidden;
-            transition: opacity 0.25s, transform 0.25s;
-        }
-        /* 最小化时彻底隐藏聊天窗口，只留猫爪按钮 */
-        .anser-chat-minimized {
-            display: none !important;   /* 完全隐藏整个聊天窗口 */
-        }
 
-        /* 头部 */
-        .anser-chat-header {
-            padding: 12px 16px; font-weight: 600;
-            color: #e0e8f0; display: flex;
-            justify-content: space-between; align-items: center;
-            border-bottom: 1px solid #2a3040;
-            background: #22283a;
-            cursor: pointer;
+        /* ========== 节日 / 节气彩蛋：主题配色 ========== */
+        body.theme-newyear {
+            --bg-color: #0d0a1e;
+            --bg-gradient: radial-gradient(ellipse at 50% 0%, #3a1a4a 0%, #1a1030 45%, #0d0a1e 75%);
+            --text: #e8d8f8;
+            --text2: #b0a0c8;
+            --accent: #c890ff;
+            --gold: #ffd27a;
         }
-        .anser-cat-avatar {
-            width: 30px; height: 30px; border-radius: 50%;
-            background: #f0c8a0; display: flex;
-            align-items: center; justify-content: center;
-            font-size: 1.2rem; margin-right: 8px;
+        body.theme-lantern {
+            --bg-color: #1c0a0a;
+            --bg-gradient: radial-gradient(ellipse at 50% 0%, #6a1818 0%, #3a0f10 45%, #1c0a0a 75%);
+            --text: #f2d8d0;
+            --text2: #c09088;
+            --accent: #ff6b5a;
+            --gold: #ffd27a;
         }
-        /* 消息区域 */
-        .anser-chat-body {
-            display: flex; flex-direction: column;
-            height: 340px; padding: 12px;
+        body.theme-moon {
+            --bg-color: #0b1020;
+            --bg-gradient: radial-gradient(circle at 70% 10%, #2a3a6a 0%, #16203a 45%, #0b1020 75%);
+            --text: #d8e0f8;
+            --text2: #98a8c8;
+            --accent: #8fb4ff;
+            --gold: #ffe9a8;
         }
-        .anser-chat-messages {
-            flex: 1; overflow-y: auto; margin-bottom: 12px;
-            font-size: 0.85rem; display: flex;
-            flex-direction: column; gap: 10px;
+        /* 节日氛围叠加层（按节日 id 生效，自动随日期切换） */
+        body[data-festival-theme="lantern"], body[data-festival-theme="lantern2"] { --accent: #ff6b5a; }
+        body[data-festival-theme="midautumn"] { --accent: #8fb4ff; }
+        body[data-festival-theme="newyear"] { --accent: #c890ff; }
+        body[data-festival-theme="qixi"] { --accent: #c9a0ff; }
+        body[data-festival-theme="national"], body[data-festival-theme="xiazhi"] { --accent: #ff9a6a; }
+        body[data-festival-theme="qingming"], body[data-festival-theme="lichun"], body[data-festival-theme="lixia"], body[data-festival-theme="dragon"] { --accent: #66cc7a; }
+
+        /* 节日横幅 */
+        .festival-banner {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 900px;
+            margin: 8px auto 2px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            color: var(--text);
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.06));
+            border: 1px solid var(--glass-border);
+            background-size: 200% 100%;
         }
-        .anser-msg {
-            max-width: 85%; padding: 10px 14px;
-            border-radius: 20px; line-height: 1.5;
-            word-wrap: break-word;
+        .festival-banner.is-festival {
+            border-color: rgba(240, 192, 64, 0.45);
+            animation: festivalShine 6s linear infinite;
+            box-shadow: 0 0 18px rgba(240, 192, 64, 0.18);
         }
-        /* 小猫消息 */
-        .anser-msg.bot {
-            align-self: flex-start;
-            background: #252d3a;               /* 比背景稍亮 */
-            color: #d0d8e8;
-            border: 1px solid #3a4050;
-            display: flex; gap: 8px; align-items: flex-start;
+        @keyframes festivalShine { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
+        .festival-item { font-weight: 700; color: var(--gold); white-space: nowrap; }
+        .festival-text { color: var(--text2); text-align: center; }
+        .festival-sub { color: var(--gold) !important; }
+        .festival-note {
+            margin: 8px 0;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            line-height: 1.5;
+            color: var(--text);
+            background: rgba(240, 192, 64, 0.1);
+            border: 1px dashed rgba(240, 192, 64, 0.45);
         }
-        /* 用户消息 */
-        .anser-msg.user {
-            align-self: flex-end;
-            background: var(--accent, #f0a060);   /* 使用主题色，保留灵动感 */
-            color: #fff;
-            border: none;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        .festival-note.term { background: rgba(126, 184, 218, 0.08); border-color: rgba(126, 184, 218, 0.4); }
+
+        /* 彩蛋物品卡片 */
+        .card-item.egg { border-color: rgba(240, 192, 64, 0.5); background: rgba(60, 44, 16, 0.35); box-shadow: 0 0 16px rgba(240, 192, 64, 0.18); }
+        .card-item.egg .card-name { color: var(--gold); }
+        .badge-egg { background: linear-gradient(135deg, #6a4a10, #b08020); color: #ffe9a8; }
+
+        @media (max-width: 768px) {
+            .festival-banner { border-radius: 16px; padding: 8px 12px; font-size: 0.74rem; }
+            .festival-text { text-align: left; }
         }
-        /* 输入行 */
-        .anser-chat-input-row { display: flex; gap: 8px; }
-        .anser-chat-input-row input {
-            flex: 1; padding: 10px 14px;
-            border-radius: 20px;
-            border: 1px solid #3a4050;
-            background: #1e2430;
-            color: #e0e8f0; outline: none; font-size: 0.85rem;
-            transition: border-color 0.2s;
-        }
-        .anser-chat-input-row input:focus {
-            border-color: var(--accent, #f0a060);
-        }
-        /* 发送按钮 */
-        .anser-chat-send-btn {
-            width: 38px; height: 38px; border-radius: 50%;
-            border: none;
-            background: var(--accent, #f0a060); color: #fff;
-            font-weight: bold; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            transition: transform 0.15s;
-        }
-        .anser-chat-send-btn:active { transform: scale(0.95); }
-        .anser-chat-toggle-btn {
-            background: none; border: none;
-            color: #8899aa; font-size: 1.2rem;
-            cursor: pointer; padding: 0 4px;
-        }
-        /* 滚动条微调 */
-        .anser-chat-messages::-webkit-scrollbar { width: 4px; }
-        .anser-chat-messages::-webkit-scrollbar-thumb { background: #3a4050; border-radius: 2px; }
-        .anser-chat-float-btn {
-            position: fixed; bottom: 24px; right: 24px;
-            width: 56px; height: 56px; border-radius: 50%;
-            background: var(--accent);
-            border: 2px solid rgba(255,255,255,0.3);
-            color: #fff; font-size: 2rem; cursor: pointer;
-            z-index: 100;
-            display: flex;            /* 改为始终显示 */
-            align-items: center; justify-content: center;
-            box-shadow: 0 4px 20px rgba(240,160,96,0.4);
-            transition: transform 0.2s;
-        }
-        .anser-chat-float-btn:hover { transform: scale(1.1); }
-        
     </style>
 </head>
 <body>
@@ -703,6 +813,7 @@
     <div class="header">
         <h1>❄️ 卡卡查克 · 雪原冒险日志</h1>
         <p class="subtitle" id="headerSubtitle" style="font-size:0.85rem;color:var(--text2);transition:var(--transition);">🏔️ 风雪中的每一步，都是活着的证明。</p>
+        <div class="festival-banner" id="festivalBanner" style="display:none;"></div>
     </div>
 
     <div class="main-layout">
@@ -815,6 +926,19 @@
             ],
         };
         
+        // 旅行者自己找到的劣质求生物品（与 v1 保持一致，用于离线/在线拾荒）
+        const SURVIVAL_SCRAPS = [
+            ["树皮干", "从冻僵的桦树上剥下的内层树皮，嚼起来像木屑，勉强能吞下去。", "你咬了一小口，干涩的纤维塞满牙缝，几乎感觉不到任何营养，但至少胃里有了点东西。", "旅行者皱着眉头啃着树皮，每咽一口都要喝口雪水冲冲嗓子。", "food", {"hunger": 3}],
+            ["干苔藓", "从岩石上刮下来的灰绿色苔藓，晒干后像一团乱麻，烧起来只有微弱的青烟。", "你捏了一小撮放进嘴里，一股土腥味直冲天灵盖，嚼了半天才咽下去，肚子里那团火勉强没有熄灭。", "旅行者把苔藓揉成小球塞进嘴里，表情扭曲地咽了下去，然后赶紧灌了一大口冰水。", "food", {"hunger": 2}],
+            ["冻草根", "从冻土里硬拔出来的草根，硬得像铁丝，得用体温捂软了才能咬得动。", "你捂了半天才把草根焐热，咬下去嘎嘣脆，带着一丝微甜的汁水，这是这几天最像样的一顿了。", "旅行者像兔子一样喀嚓喀嚓地嚼着草根，吃完后还仔细舔了舔手指上沾的泥。", "food", {"hunger": 4}],
+            ["破麻布片", "不知从哪件废弃衣服上扯下的麻布，裹在身上能挡一点风，但到处是破洞。", "你把布片缠在手臂上，风从破洞里钻进来凉飕飕的，但好歹比光着胳膊强一丁点。", "旅行者用麻布裹住了冻红的双手，两只手像戴了一双乞丐手套，不过确实暖和了一丝丝。", "warm", {"temp": 2}],
+            ["烂皮绳", "一截断掉的驯鹿皮绳，已经磨得起了毛边，勉强可以捆扎东西或当临时止血带。", "你试着扯了扯，还没怎么用力就吱吱作响，但用它扎紧伤口应该能撑一阵子。", "旅行者用牙和右手配合，把皮绳死死扎在上臂，伤口的血总算是止住了。", "medical", {"health": 3}],
+            ["雪浸火柴", "一盒在雪里泡过的火柴，大部分已经划不着了，但仔细拨拉总有那么一两根还能用。", "你小心翼翼地拨开火柴头，试了五六根之后终于擦出一朵火苗，赶紧用手护着，生怕被风吹灭。", "旅行者跪在雪地里划火柴，连续失败后终于燃起一朵微弱的火焰，他赶紧用身体挡住风。", "warm", {"temp": 3}],
+            ["干羽梗", "不知名大鸟脱落的羽毛梗，中间是空心的，可以吸一点融化的雪水，权当吸管。", "你对着光看了看羽梗，管子里还残留着一丁点冻住的露水，你用力吸了一口，冰得舌头疼。", "旅行者把羽梗插进雪里，等化出几滴水就连忙凑上去吸，像一只啄食的雪鹀。", "food", {"hunger": 1}],
+            ["碎骨针", "不知什么动物的碎骨片，边缘磨得还算锋利，可以当简易的针或鱼钩。", "你小心地拿起碎骨片，边缘还算锋利，用来挑水泡或缝补衣服应该够用。", "旅行者找了根细藤系在骨针上，做成一个歪歪扭扭的鱼钩，虽然成功率不高但总比没有强。", "support", {"mood": 2}],
+            ["灰烬盐", "从篝火灰烬里筛出的粗盐，混着草木灰，味道又苦又涩，但能补充一点电解质。", "你用手指沾了一小撮，舔了一口，苦得皱起眉头，但身体确实需要这点盐分。", "旅行者用雪水把灰烬盐化开，捏着鼻子灌了下去，味道难以形容，但抽筋的小腿总算好了一些。", "food", {"health": 1, "mood": -2}],
+            ["旧皮绑腿", "一条被遗弃的旧皮绑腿，上面的扣子已经生锈，但还能紧紧裹住小腿防止冻伤。", "你用力拉紧绑腿，皮料发出一阵吱嘎声，裹上后小腿终于不再那么僵硬了。", "旅行者蹲下来仔细绑好皮绑腿，站起来蹬了蹬腿，感觉像是捡回了一双新脚。", "warm", {"temp": 2, "health": 1}]
+        ];
         const THANKS_POOL = {
             food: [
                 "“太及时了！我肚子正咕咕叫呢。”旅行者眼睛一亮。",
@@ -865,7 +989,7 @@
 
         
         // 天气衰减速率调整（乘数，1为正常，>1衰减更快，<1衰减更慢）
-        // 每条 scene 是沉浸式场景描述，用于冒险面板和安瑟联动
+        // 每条 scene 是沉浸式场景描述，用于冒险面板与副标题联动
         const WEATHER_RATES = {
             "暴风雪": { temp: 1.4, mood: 1.1, health: 1.0, hunger: 1.2, scene: "狂风裹着雪粒抽打着脸颊，每一步都像踩进冰窟窿。天地之间只剩下呼啸声，你弓着腰、眯着眼，在白色的混沌中艰难前行。" },
             "晴朗":   { temp: 0.7, mood: 0.8, health: 1.0, hunger: 0.9, scene: "阳光洒在无垠的雪原上，每一片冰晶都在闪闪发光。远处的地平线清晰得像刀切的一样，你眯起眼睛望向远方，心里莫名地踏实。" },
@@ -1007,6 +1131,31 @@
         function randInt(max) { return Math.floor(Math.random()*max); }
         function randChoice(arr) { return arr[randInt(arr.length)]; }
         function clamp(v,lo,hi) { return Math.max(lo, Math.min(hi, v)); }
+        function numOr(v, fallback) { const n = Number(v); return Number.isFinite(n) ? n : fallback; }
+        // 严格解析本地日期（YYYY-MM-DD）为 UTC 毫秒，避免 new Date(Invalid) 抛 RangeError
+        function localDateToMs(dateStr) {
+            if (typeof dateStr !== 'string') return NaN;
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+            if (!m) return NaN;
+            return Date.UTC(+m[1], +m[2] - 1, +m[3]) - UTC_OFFSET_HOURS * 3600000;
+        }
+        function shiftLocalDate(dateStr, days) {
+            const ms = localDateToMs(dateStr);
+            if (!Number.isFinite(ms)) return null;
+            return new Date(ms + days * 86400000 + UTC_OFFSET_HOURS * 3600000).toISOString().slice(0, 10);
+        }
+        function isValidLocalDate(dateStr) { return Number.isFinite(localDateToMs(dateStr)); }
+        // 带进度的提示：所有调用点都只传两个参数，第三个参数用于给长消息更长展示时间
+        function showToast(msg, duration = 2800) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const el = document.createElement('div');
+            el.className = 'toast';
+            el.textContent = msg;
+            container.appendChild(el);
+            while (container.children.length > 3) container.removeChild(container.firstChild);
+            setTimeout(() => { if (el.parentNode) el.remove(); }, duration + 500);
+        }
         // 统一格式化当前时刻（ Asia/Shanghai ），用于日志时间戳
         function nowTimeStr() {
             return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' });
@@ -1022,7 +1171,8 @@
         function saveJSON(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch(e) {} }
 
         let userData = loadJSON(LS_KEYS.userData, {
-            checkins: {}, cards: [], lastDailyDraw: null, weeklyEggClaimed: null
+            checkins: {}, cards: [], lastDailyDraw: null, weeklyEggClaimed: null,
+            festivalDrops: {}, lastFestivalToast: null
         });
         let travelerState = loadJSON(LS_KEYS.traveler, {
             temperature: -10, health: 80, hunger: 70, mood: 60,
@@ -1030,27 +1180,15 @@
             tentLevel: 0, lastStreak: 0, tentCheckedDate: '',
             weatherRate: { appliedAt: 0, temp: 1, mood: 1, health: 1, hunger: 1, currentWeather: '' }
         });
-        // 安瑟 NPC 状态（任务/支线线索），持久化在旅行者存档中
-        // 归一化安瑟任务上下文：兼容旧版单任务存档，并补全每日接任务计数
-        normalizeAnserCtx();
-        function normalizeAnserCtx() {
-            if (!travelerState.anserCtx || typeof travelerState.anserCtx !== 'object' || Array.isArray(travelerState.anserCtx)) {
-                travelerState.anserCtx = { pending: [], acceptCount: 0, acceptDate: '' };
-            }
-            const ctx = travelerState.anserCtx;
-            if (!Array.isArray(ctx.pending)) {
-                // 旧存档：pending 可能是单个任务对象或 null，统一转为数组
-                ctx.pending = ctx.pending ? [ctx.pending] : [];
-            }
-            if (typeof ctx.acceptCount !== 'number') ctx.acceptCount = 0;
-            if (typeof ctx.acceptDate !== 'string') ctx.acceptDate = '';
-        }
+        // 旧存档里可能缺少 lastStreak 字段；这里先标记"待迁移"，
+        // 避免把 0 写进存档后导致下面按连续天数补帐篷的逻辑永远不生效。
+        let needsStreakInit = (travelerState.lastStreak === undefined);
         // 帐篷系统初始化：兼容旧存档，根据已有连续天数直接设置帐篷等级
         (function initTentOnUpgrade() {
             if (travelerState.tentLevel === undefined) {
                 travelerState.tentLevel = 0;
             }
-            if (travelerState.lastStreak === undefined) {
+            if (needsStreakInit) {
                 // 旧存档没有 lastStreak，根据当前连续天数初始化
                 const currentStreak = calcStats().streak;
                 travelerState.lastStreak = currentStreak;
@@ -1171,19 +1309,15 @@
             }
         }
 
-        function startDreamPetals() {
+        const DREAM_PETALS = ['🌸', '💮', '🏵️', '🍀', '🌿', '🍃', '☘️', '🍂', '🍁', '🪷', '🌸', '🍀', '🌿'];
+
+        // 生成一片梦境花瓣（原版被错误地嵌进了 startDreamPetals 内部，导致全局调用时报错）
+        function insertPetal() {
             const container = document.getElementById('dreamPetals');
             if (!container) return;
-            const petalElements = [
-                '🌸','💮','🏵️',
-                '🍀','🌿','🍃','☘️',
-                '🍂','🍁',
-                '🪷','🌸','🍀','🌿'
-            ];
-        function createPetal() {
             const petal = document.createElement('span');
             petal.className = 'petal';
-            petal.textContent = petalElements[Math.floor(Math.random() * petalElements.length)];
+            petal.textContent = randChoice(DREAM_PETALS);
             petal.style.left = Math.random() * 100 + '%';
             petal.style.fontSize = (0.7 + Math.random() * 1.6) + 'rem';
             petal.style.animationDuration = (7 + Math.random() * 16) + 's';
@@ -1192,11 +1326,15 @@
             const totalDuration = (parseFloat(petal.style.animationDuration) + parseFloat(petal.style.animationDelay)) * 1000 + 2000;
             setTimeout(() => { if (petal.parentNode) petal.remove(); }, totalDuration);
         }
-        for (let i = 0; i < 35; i++) {
-            setTimeout(createPetal, i * 180);
+
+        function startDreamPetals() {
+            if (!document.getElementById('dreamPetals')) return;
+            stopDreamPetals();
+            for (let i = 0; i < 35; i++) {
+                setTimeout(insertPetal, i * 180);
+            }
+            dreamPetalInterval = setInterval(insertPetal, 1400);
         }
-        dreamPetalInterval = setInterval(createPetal, 1400);
-    }
 
         function stopDreamPetals() {
             if (dreamPetalInterval) {
@@ -1207,18 +1345,25 @@
             if (container) container.innerHTML = ''; // 清空花瓣
         }
             // ==================== 背景主题切换（支持解锁） ====================
-        const ALL_THEMES = ['classic', 'ember', 'twilight', 'bloodmoon', 'dreamecho'];
+        const ALL_THEMES = ['classic', 'ember', 'twilight', 'bloodmoon', 'dreamecho', 'newyear', 'lantern', 'moon'];
         const THEME_NAMES = {
             classic: '经典极光蓝',
             ember: '余烬暖橙',
             twilight: '暮紫极光',
             bloodmoon: '血月残象',
-            dreamecho: '梦境回响'
+            dreamecho: '梦境回响',
+            newyear: '新春雪原',
+            lantern: '灯火团圆',
+            moon: '中秋望月'
         };
 
         // 从 localStorage 读取已解锁主题列表，默认解锁前三个
-        let unlockedThemes = JSON.parse(localStorage.getItem('kaka_unlocked_themes')) || ['classic', 'ember', 'twilight'];
+        let unlockedThemes = (function() {
+            const saved = loadJSON('kaka_unlocked_themes', null);
+            return Array.isArray(saved) && saved.length ? saved.filter(t => ALL_THEMES.includes(t)) : ['classic', 'ember', 'twilight'];
+        })();
         let currentTheme = localStorage.getItem('kaka_theme') || 'classic';
+        if (!ALL_THEMES.includes(currentTheme)) currentTheme = 'classic';
 
         function saveUnlockedThemes() {
             localStorage.setItem('kaka_unlocked_themes', JSON.stringify(unlockedThemes));
@@ -1247,12 +1392,433 @@
 
         // 解锁新主题
         function unlockTheme(theme) {
+            if (!ALL_THEMES.includes(theme)) return;
             if (!unlockedThemes.includes(theme)) {
                 unlockedThemes.push(theme);
                 saveUnlockedThemes();
                 showToast('🔓 新主题已解锁：' + THEME_NAMES[theme], 3000);
             }
         }
+
+        // ==================== 节日 / 节气彩蛋 ====================
+        // 每个彩蛋 = 一段日期区间（含首尾）+ 专属限定物品 + 主题 + 飘落特效
+        const FESTIVALS = [
+            {
+                id: 'newyear', name: '元旦', icon: '🎆', theme: 'newyear', item: '新年钟声',
+                dateType: 'fixed', md: '01-01', span: 2,
+                subtitle: '🎆 新年第一天，雪原尽头传来钟声，旅行者抬头看见了新的光。',
+                banner: '🎆 元旦快乐！新年的钟声穿过雪原，完成一次专注即可收集限定「新年钟声」',
+                desc: '限时掉落：新年钟声 · 主题：新春雪原'
+            },
+            {
+                id: 'lantern', name: '春节', icon: '🧧', theme: 'lantern', item: '年夜饭团圆贴',
+                dateType: 'lunar', lunar: '01-01', span: 6,
+                subtitle: '🧧 红灯笼挂满了雪原的小屋，旅人围坐在一起，把一年的风雪都煮进了年夜饭。',
+                banner: '🧧 春节快乐！灯笼照亮了雪原，完成一次专注即可收集限定「年夜饭团圆贴」',
+                desc: '限时掉落：年夜饭团圆贴 · 主题：灯火团圆'
+            },
+            {
+                id: 'lantern2', name: '元宵', icon: '🏮', theme: 'lantern', item: '冰灯灯谜',
+                dateType: 'lunar', lunar: '01-15', span: 1,
+                subtitle: '🏮 元宵的灯笼在雪地上投下一圈暖光，旅行者写下灯谜，等一个来猜的人。',
+                banner: '🏮 元宵节快乐！冰灯里藏着一道灯谜，完成一次专注即可收集限定「冰灯灯谜」',
+                desc: '限时掉落：冰灯灯谜 · 主题：灯火团圆'
+            },
+            {
+                id: 'qingming', name: '清明', icon: '🌱', theme: 'dreamecho', item: '青团',
+                dateType: 'solar', term: '清明', span: 0,
+                subtitle: '🌱 清明时节，雪化了一角，苔原上冒出第一片嫩绿，风里有艾草的清香。',
+                banner: '🌱 清明 · 雪下新绿，完成一次专注即可收集限定「青团」',
+                desc: '限时掉落：青团 · 主题：梦境回响'
+            },
+            {
+                id: 'dragon', name: '端午', icon: '🐉', theme: 'dreamecho', item: '冰粽',
+                dateType: 'lunar', lunar: '05-05', span: 1,
+                subtitle: '🐉 端午的雪原刮起一阵暖风，旅行者用苔原的芦苇叶包起了冰粽。',
+                banner: '🐉 端午安康！完成一次专注即可收集限定「冰粽」',
+                desc: '限时掉落：冰粽 · 主题：梦境回响'
+            },
+            {
+                id: 'qixi', name: '七夕', icon: '🌌', theme: 'twilight', item: '鹊桥星语',
+                dateType: 'lunar', lunar: '07-07', span: 1,
+                subtitle: '🌌 七夕的银河垂在极光之下，旅行者数了数，今年的鹊桥好像多了一只。',
+                banner: '🌌 七夕 · 银河落在雪原上，完成一次专注即可收集限定「鹊桥星语」',
+                desc: '限时掉落：鹊桥星语 · 主题：暮紫极光'
+            },
+            {
+                id: 'midautumn', name: '中秋', icon: '🌕', theme: 'moon', item: '月光月饼',
+                dateType: 'lunar', lunar: '08-15', span: 1,
+                subtitle: '🌕 中秋的月亮悬在雪原上空，旅行者把雪压进模子里，做出了会反光的月饼。',
+                banner: '🌕 中秋快乐！月光落满雪原，完成一次专注即可收集限定「月光月饼」',
+                desc: '限时掉落：月光月饼 · 主题：中秋望月'
+            },
+            {
+                id: 'national', name: '国庆', icon: '🎉', theme: 'ember', item: '远行者纪念章',
+                dateType: 'fixed', md: '10-01', span: 6,
+                subtitle: '🎉 国庆长假，雪原上多了许多远行者的脚印，旅行者给每个脚印都留了句话。',
+                banner: '🎉 国庆 · 远行者集结，完成一次专注即可收集限定「远行者纪念章」',
+                desc: '限时掉落：远行者纪念章 · 主题：余烬暖橙'
+            },
+            {
+                id: 'lixia', name: '立夏', icon: '🌿', theme: 'dreamecho', item: '立夏蛋',
+                dateType: 'solar', term: '立夏', span: 0,
+                subtitle: '🌿 立夏，雪原第一次听见蛙鸣，旅行者把蛋挂在胸前，说这样夏天就不会犯困。',
+                banner: '🌿 立夏 · 万物并秀，完成一次专注即可收集限定「立夏蛋」',
+                desc: '限时掉落：立夏蛋 · 主题：梦境回响'
+            },
+            {
+                id: 'lichun', name: '立春', icon: '🍃', theme: 'dreamecho', item: '立春迎春花',
+                dateType: 'solar', term: '立春', span: 0,
+                subtitle: '🍃 立春，风第一次不刺骨了，旅行者在冰缝里看见一点嫩黄。',
+                banner: '🍃 立春 · 东风解冻，完成一次专注即可收集限定「立春迎春花」',
+                desc: '限时掉落：立春迎春花 · 主题：梦境回响'
+            },
+            {
+                id: 'xiazhi', name: '夏至', icon: '☀️', theme: 'ember', item: '夏至冰沙',
+                dateType: 'solar', term: '夏至', span: 0,
+                subtitle: '☀️ 夏至，雪原也难得晒到太阳，旅行者铲了一碗雪，拌着浆果吃。',
+                banner: '☀️ 夏至 · 日长之至，完成一次专注即可收集限定「夏至冰沙」',
+                desc: '限时掉落：夏至冰沙 · 主题：余烬暖橙'
+            },
+            {
+                id: 'dongzhi', name: '冬至', icon: '🥟', theme: 'classic', item: '冬至饺子',
+                dateType: 'solar', term: '冬至', span: 0,
+                subtitle: '🥟 冬至，白天最短，旅行者却把这一天的火生得最旺。',
+                banner: '🥟 冬至 · 阴极阳生，完成一次专注即可收集限定「冬至饺子」',
+                desc: '限时掉落：冬至饺子 · 主题：经典极光蓝'
+            },
+            {
+                id: 'daxue', name: '大雪', icon: '🌨️', theme: 'classic', item: '大雪雪球',
+                dateType: 'solar', term: '大雪', span: 0,
+                subtitle: '🌨️ 大雪节气，天地间只剩一种颜色，旅行者却觉得这白最安静。',
+                banner: '🌨️ 大雪 · 仲冬雪盛，完成一次专注即可收集限定「大雪雪球」',
+                desc: '限时掉落：大雪雪球 · 主题：经典极光蓝'
+            },
+            {
+                id: 'xue', name: '小雪', icon: '❄️', theme: 'classic', item: '小雪初雪罐',
+                dateType: 'solar', term: '小雪', span: 0,
+                subtitle: '❄️ 小雪节气，今年的第一场薄雪落在屋顶上，旅行者伸手接了一罐。',
+                banner: '❄️ 小雪 · 虹藏不见，完成一次专注即可收集限定「小雪初雪罐」',
+                desc: '限时掉落：小雪初雪罐 · 主题：经典极光蓝'
+            },
+            {
+                id: 'chuxi', name: '除夕', icon: '🎆', theme: 'lantern', item: '守岁灯芯',
+                dateType: 'lunar', lunar: '12-29', span: 0, leapSafe: false,
+                subtitle: '🎆 除夕夜，雪原上的灯火一整夜都不肯灭，旅行者说要守着它直到新年。',
+                banner: '🎆 除夕守岁 · 完成一次专注即可收集限定「守岁灯芯」',
+                desc: '限时掉落：守岁灯芯 · 主题：灯火团圆'
+            },
+        ];
+
+        // 彩蛋限定物品：格式与普通物品一致 [名称, 描述, 查看文本, 使用文本, 分类, 效果]
+        const FESTIVAL_ITEMS = {
+            '新年钟声': ['一块凝着新岁钟声的透明冰铃，摇响时会响起只有你能听见的第一声钟。', '你摇了摇冰铃，钟声像水波一样荡开，雪原上所有的冰晶都轻轻颤了一下。', '旅行者把冰铃挂在帐顶，每当风雪太大，他就摇一下，听那声“新年”。', 'support', { mood: 18, health: 8 }],
+            '年夜饭团圆贴': ['一张红纸剪成的团圆贴，贴在任何地方，周围都会飘起饺子的香气。', '你把团圆贴按在墙上，屋里立刻多了一股热腾腾的饭菜味，你笑了。', '旅行者把团圆贴贴在冰屋里，那一晚，他梦见了很多人围坐在一张桌子旁。', 'food', { hunger: 25, mood: 20, temp: 5 }],
+            '冰灯灯谜': ['一盏冰雕的灯笼，里面冻着一道谜语，据说猜出来的人会得到雪原的祝福。', '你凑近冰灯，看见里面冻着一行字：「白得像雪，软得像云，是什么？」你想了很久。', '旅行者盯着冰灯想了半个晚上，忽然笑出声来：“是帐篷啊。”冰灯随即化成一圈暖光。', 'support', { mood: 20, health: 5 }],
+            '青团': ['用苔原嫩艾草揉进糯米里的青团，咬下去是春天和清明的味道。', '你咬了一口，艾草的清苦先上来，接着是豆沙的甜，像一场下了很久的雨终于停了。', '旅行者坐在化开的雪地上吃青团，吃完把手指上沾的草屑仔细拍干净，像在告别什么。', 'food', { hunger: 16, mood: 8, health: 4 }],
+            '冰粽': ['用冰湖芦苇叶裹住的粽子，剥开时叶脉上还结着薄霜。', '你剥开一片叶子，粽子里竟冻着一颗小星星，还没等你看清它就化成了甜味。', '旅行者把粽子掰成两半，一半塞进嘴里，一半放在雪地上，说给远方的朋友留一口。', 'food', { hunger: 18, mood: 10 }],
+            '鹊桥星语': ['一小段由星光编成的桥索，握在手里会听见极远处传来的低语。', '你把桥索贴在耳边，听见一个声音说：「今年的雪下得很大吧。」你说：「嗯，但我还在走。」', '旅行者把桥索系在手腕上，每走一步都像有人牵着他，他走路的姿势都轻快了些。', 'support', { mood: 25, health: 10 }],
+            '月光月饼': ['一块用月光压模的月饼，切开时断面会流淌银色的光。', '你切开月饼，银色的光淌在雪地上，竟像一条小小的银河。', '旅行者就着月光吃掉月饼，抬头看了很久的月亮，忽然说：“他们在那边也看得见吧。”', 'food', { hunger: 20, mood: 22, temp: 3 }],
+            '远行者纪念章': ['一枚铜制的纪念章，正面刻着雪原，背面刻着“我来过，也还在走”。', '你翻到背面，摸了摸那行小字，忽然觉得这枚章比任何宝藏都沉。', '旅行者把纪念章别在胸前，走起路来挺直了背，像领了什么了不起的任务。', 'support', { mood: 22, health: 8 }],
+            '立夏蛋': ['用苔原草汁染成青色的彩蛋，握在手里会微微发烫。', '你握紧彩蛋，掌心传来一阵暖意，像有人拍了拍你的肩膀说“夏天来了”。', '旅行者把彩蛋在额头上滚了一圈，笑着说这是老家的规矩，然后小心地收进衣袋。', 'food', { hunger: 12, health: 8, mood: 8 }],
+            '立春迎春花': ['雪缝里开出的第一朵嫩黄小花，摘下后依然保持着春天的温度。', '你把花别在耳后，风一吹，竟然带上了泥土和新叶的味道。', '旅行者把迎春花插在背包的绑带里，一路走一路低头看它，像怕它冷。', 'support', { mood: 15, health: 5 }],
+            '夏至冰沙': ['雪原深处挖出的千年冰晶，拌着浆果就是一碗最奢侈的冰沙。', '你挖了一勺冰沙，凉意直冲脑门，整个世界都清楚了一瞬。', '旅行者坐在向阳的冰坡上吃冰沙，被冻得直跺脚，却笑得像个孩子。', 'food', { hunger: 10, mood: 15, temp: -2 }],
+            '冬至饺子': ['一只在冰屋外冻了一夜的饺子，热气却始终不散。', '你咬开饺子，滚烫的汤汁差点烫到舌头，可那股暖意让人想哭。', '旅行者捧着饺子吃了很久，最后把汤也喝干净，说了句：“冬至了，吃了不冻耳朵。”', 'food', { hunger: 22, temp: 6, mood: 10 }],
+            '大雪雪球': ['一个冻得结结实实的雪球，扔出去会炸开一整片会发光的雪。', '你把雪球抛向空中，它在半空炸开，散落的雪粒像星星一样亮了很久。', '旅行者团了个雪球丢向远处的冰壁，轰的一声，冰壁上开出一片会闪的花。', 'warm', { temp: 5, mood: 12 }],
+            '小雪初雪罐': ['一只封存着今年第一场雪的玻璃罐，摇晃时会下起一场小小的雪。', '你晃了晃罐子，细雪落下，落在罐底的小木屋屋顶上，像一个微缩的世界。', '旅行者把初雪罐放在膝上摇着看，风雪再大，罐子里永远是安静的。', 'support', { mood: 15, temp: 3 }],
+            '守岁灯芯': ['一小截用雪原油脂浸透的灯芯，点燃后能亮整整一夜，风也吹不灭。', '你点亮灯芯，那点光在风里稳稳地晃着，像有人替你守着这一夜。', '旅行者把灯芯插进冰灯里，围着它坐到天亮，说这是今年过得最暖的一夜。', 'warm', { temp: 12, mood: 15, health: 8 }],
+        };
+        const FESTIVAL_ITEM_LIST = Object.entries(FESTIVAL_ITEMS).map(([name, v]) => [name, v[0], v[1], v[2], v[3], v[4]]);
+        const FESTIVAL_ITEM_NAMES = new Set(Object.keys(FESTIVAL_ITEMS));
+        // 节气只做"氛围展示"（横幅/副标题/特效），不发限定物品；节日才掉落彩蛋物品
+        const TERM_ITEM_IDS = new Set(['qingming', 'lixia', 'lichun', 'xiazhi', 'dongzhi', 'daxue', 'xue']);
+        function hasFestivalItem(fest) { return !!fest && !TERM_ITEM_IDS.has(fest.id); }
+
+        // 节日飘落特效（覆盖/扩展 WEATHER_EFFECTS）
+        const FESTIVAL_EFFECTS = {
+            newyear: { count: 30, minSize: 1.0, maxSize: 2.2, minDur: 6, maxDur: 12, opacity: 0.85, glyphs: ['🎆', '✨', '🎇', '❄'], colors: ['#ffd27a', '#8fd3ff', '#ffb0c8'] },
+            lantern: { count: 28, minSize: 1.0, maxSize: 2.0, minDur: 7, maxDur: 14, opacity: 0.9, glyphs: ['🏮', '🧧', '✨'], colors: ['#ff6b5a', '#ffd27a', '#ffb0a0'] },
+            lantern2: { count: 26, minSize: 1.0, maxSize: 2.0, minDur: 7, maxDur: 14, opacity: 0.9, glyphs: ['🏮', '🎐', '✨'], colors: ['#ff8a6a', '#ffd27a'] },
+            qingming: { count: 30, minSize: 0.8, maxSize: 1.6, minDur: 8, maxDur: 16, opacity: 0.7, glyphs: ['🌿', '🍃', '❄'], colors: ['#9be0a0', '#d8f0c0'] },
+            dragon: { count: 26, minSize: 0.9, maxSize: 1.8, minDur: 7, maxDur: 14, opacity: 0.8, glyphs: ['🍃', '🌾', '❄'], colors: ['#9be0a0', '#e0f0c0'] },
+            qixi: { count: 34, minSize: 0.8, maxSize: 1.6, minDur: 8, maxDur: 16, opacity: 0.8, glyphs: ['✦', '✧', '💫', '❄'], colors: ['#ffd1ea', '#c9b0ff', '#a0e8ff'] },
+            midautumn: { count: 24, minSize: 1.0, maxSize: 2.0, minDur: 9, maxDur: 18, opacity: 0.8, glyphs: ['🌕', '✦', '❄'], colors: ['#ffe9a8', '#fff4d0', '#d8e8ff'] },
+            national: { count: 34, minSize: 0.8, maxSize: 1.8, minDur: 6, maxDur: 12, opacity: 0.85, glyphs: ['🎉', '✨', '🎊', '❄'], colors: ['#ffd27a', '#ff9a6a', '#8fd3ff'] },
+            lixia: { count: 30, minSize: 0.8, maxSize: 1.6, minDur: 8, maxDur: 15, opacity: 0.7, glyphs: ['🌿', '☘️', '❄'], colors: ['#9be0a0', '#c8f0b0'] },
+            lichun: { count: 30, minSize: 0.8, maxSize: 1.6, minDur: 8, maxDur: 15, opacity: 0.7, glyphs: ['🌱', '🍃', '❄'], colors: ['#b8f0a0', '#e8f8c8'] },
+            xiazhi: { count: 26, minSize: 1.0, maxSize: 2.0, minDur: 8, maxDur: 16, opacity: 0.8, glyphs: ['☀️', '✨', '❄'], colors: ['#ffd27a', '#ffe8b0'] },
+            dongzhi: { count: 30, minSize: 1.0, maxSize: 2.0, minDur: 7, maxDur: 14, opacity: 0.85, glyphs: ['🥟', '❄', '✦'], colors: ['#ffe0c0', '#d8e8ff'] },
+            daxue: { count: 60, minSize: 1.2, maxSize: 2.6, minDur: 5, maxDur: 11, opacity: 0.85, glyphs: ['❄', '❅', '❆'] },
+            xue: { count: 34, minSize: 0.9, maxSize: 1.8, minDur: 7, maxDur: 14, opacity: 0.8, glyphs: ['❄', '❅', '✦'] },
+            daxue: { count: 55, minSize: 1.2, maxSize: 2.6, minDur: 5, maxDur: 11, opacity: 0.85, glyphs: ['❄', '❅', '❆', '🌨️'] },
+            qingfeng: { count: 40, minSize: 1.0, maxSize: 2.2, minDur: 5, maxDur: 10, opacity: 0.8, wind: true, glyphs: ['❄', '❅', '🌬️'] },
+        };
+
+        // ---------- 日期工具（农历 / 节气） ----------
+        // 农历数据表：0x 后的 12 个十六进制位 = 正月至腊月的大小月，末位 = 闰月（0 表示无）
+        const LUNAR_INFO = [
+            0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2, 0x04ae0, 0x0a5b6,
+            0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977, 0x04970, 0x0a4b0, 0x0b4b5, 0x06a50,
+            0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970, 0x06566, 0x0d4a0, 0x0ea50, 0x16a95, 0x05ad0, 0x02b60,
+            0x186e3, 0x092e0, 0x1c8d7, 0x0c950, 0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2,
+            0x0a950, 0x0b557, 0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5b0, 0x14573, 0x052b0, 0x0a9a8, 0x0e950, 0x06aa0,
+            0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0, 0x096d0, 0x04dd5,
+            0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b6a0, 0x195a6, 0x095b0, 0x049b0, 0x0a974, 0x0a4b0,
+            0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570, 0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58,
+            0x05ac0, 0x0ab60, 0x096d5, 0x092e0, 0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0,
+            0x092d0, 0x0cab5, 0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
+            0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x0a6e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530, 0x05aa0, 0x076a3,
+            0x096d0, 0x04afb, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45, 0x0b5a0, 0x056d0, 0x055b2, 0x049b0,
+            0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0, 0x14b63, 0x09370, 0x049f8, 0x04970, 0x064b0, 0x168a6,
+            0x0ea50, 0x06b20, 0x1a6c4, 0x0aae0, 0x0a2e0, 0x0d2e3, 0x0c960, 0x0d557, 0x0d4a0, 0x0da50, 0x05d55, 0x056a0,
+            0x0a6d0, 0x055d4, 0x052d0, 0x0a9b8, 0x0a950, 0x0b4a0, 0x0b6a6, 0x0ad50, 0x055a0, 0x0aba4, 0x0a5b0, 0x052b0,
+            0x0b273, 0x06930, 0x07337, 0x06aa0, 0x0ad50, 0x14b55, 0x04b60, 0x0a570, 0x054e4, 0x0d160, 0x0e968, 0x0d520,
+            0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252, 0x0d520
+        ];
+        const LUNAR_BASE_MS = Date.UTC(1900, 0, 31); // 1900-01-31 即农历 1900 年正月初一
+        const SOLAR_TERM_MINUTES = [0, 21208, 42467, 63836, 85337, 107014, 128867, 150921, 173149, 195551, 218072, 240693, 263343, 285989, 308563, 331033, 353350, 375494, 397447, 419210, 440795, 462224, 483532, 504758];
+        const SOLAR_TERM_NAMES = ['小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'];
+
+        function lunarYearDays(y) {
+            let sum = 348;
+            const info = LUNAR_INFO[y - 1900];
+            for (let i = 0x8000; i > 0x8; i >>= 1) sum += (info & i) ? 1 : 0;
+            return sum + lunarLeapDays(y);
+        }
+        function lunarLeapMonth(y) { return LUNAR_INFO[y - 1900] & 0xf; }
+        // 注意：0x10000 位表示"闰月是大月（30 天）"，不是"有无闰月"，有无闰月只看低 4 位
+        function lunarLeapDays(y) { return lunarLeapMonth(y) ? ((LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29) : 0; }
+        // 农历某月的天数；闰月用 m = 13（无闰月的年份不存在 13 月）
+        function lunarDaysInMonth(y, m) {
+            const leap = lunarLeapMonth(y);
+            if (m === 13) return leap ? lunarLeapDays(y) : 0;
+            return lunarMonthDays(y, m);
+        }
+        // 该农历年的月份总数（含闰月，通常 12 或 13 个月）
+        function lunarMonthCount(y) { return 12 + (lunarLeapMonth(y) ? 1 : 0); }
+        // 农历年的最后一个月：有闰腊月时就是闰腊月（被编号为 13）
+        function lunarYearEndMonth(y) { return lunarMonthCount(y); }
+        function lunarMonthDays(y, m) { return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29; }
+
+        // 公历 UTC 日序号 → 农历 { year, month, day, isLeap }
+        function solarToLunar(dateStr) {
+            const ms = localDateToMs(dateStr);
+            if (!Number.isFinite(ms)) return null;
+            let offset = Math.round((ms - LUNAR_BASE_MS) / 86400000);
+            if (offset < 0) return null;
+            let y = 1900;
+            for (; y < 2100; y++) {
+                const days = lunarYearDays(y);
+                if (offset < days) break;
+                offset -= days;
+            }
+            if (y >= 2100) return null;
+            const leap = lunarLeapMonth(y);
+            let isLeap = false;
+            let m = 1;
+            for (; m <= 12; m++) {
+                const days = isLeap ? lunarLeapDays(y) : lunarMonthDays(y, m);
+                if (offset < days) break;
+                offset -= days;
+                if (leap === m && !isLeap) { isLeap = true; m--; }
+            }
+            return { year: y, month: m, day: offset + 1, isLeap };
+        }
+
+        // 某年第 n 个节气（n: 0=小寒 … 23=冬至）的公历日期
+        function solarTermDate(year, n) {
+            const ms = Date.UTC(1900, 0, 6, 2, 5) + 31556925974.7 * (year - 1900) + SOLAR_TERM_MINUTES[n] * 60000;
+            const d = new Date(ms + UTC_OFFSET_HOURS * 3600000); // 换算成北京时间
+            return d.toISOString().slice(0, 10);
+        }
+
+        // 判断某个日期是否落在节日/节气彩蛋的窗口内
+        function festivalMatchesDate(fest, dateStr) {
+            if (!fest || !isValidLocalDate(dateStr)) return false;
+            if (fest.dateType === 'fixed') {
+                const nowMs = localDateToMs(dateStr);
+                if (!Number.isFinite(nowMs)) return false;
+                // 同时检查当年与上一年：跨年节日（如 1 月 1 日元旦）能在 12-31 提前生效
+                const year = parseInt(dateStr.slice(0, 4), 10);
+                for (const y of [year - 1, year]) {
+                    const startMs = localDateToMs(y + '-' + fest.md);
+                    if (Number.isFinite(startMs) && nowMs >= startMs && nowMs <= startMs + fest.span * 86400000) return true;
+                }
+                return false;
+            }
+            if (fest.dateType === 'lunar') {
+                const l = solarToLunar(dateStr);
+                // 除夕要单独判断（闰腊月也算腊月），其它农历节日忽略闰月
+                if (!l) return false;
+                const [mm, dd] = fest.lunar.split('-').map(Number);
+                if (fest.id === 'chuxi') {
+                    // 除夕 = 农历年最后一天（闰腊月年份的最后一个月是闰腊月）
+                    if (l.month !== lunarYearEndMonth(l.year)) return false;
+                    if (l.day === dd) return true;
+                    // 最后一个月只有 29 天的年份，除夕就是二十九
+                    return l.day === dd - 1 && lunarDaysInMonth(l.year, l.month) === dd - 1;
+                }
+                if (l.isLeap) return false;
+                const startMs = localDateToMs(dateStr) - ((l.month - mm) * 30 + (l.day - dd)) * 86400000;
+                // 用近似日差先筛，再逐日精确比对（避免大小月误差）
+                if (Math.abs(startMs - localDateToMs(dateStr)) > 60 * 86400000) return false;
+                for (let k = 0; k <= fest.span; k++) {
+                    const cand = shiftLocalDate(dateStr, -k);
+                    if (!cand) continue;
+                    const cl = solarToLunar(cand);
+                    if (cl && !cl.isLeap && cl.month === mm && cl.day === dd) return true;
+                }
+                return false;
+            }
+            if (fest.dateType === 'solar') {
+                const year = parseInt(dateStr.slice(0, 4), 10);
+                const n = SOLAR_TERM_NAMES.indexOf(fest.term);
+                if (n < 0) return false;
+                // 节气边界可能因年份差一天，前后各比对一年
+                for (const y of [year - 1, year, year + 1]) {
+                    const termDate = solarTermDate(y, n);
+                    if (termDate === dateStr) return true;
+                }
+                return false;
+            }
+            return false;
+        }
+
+        function getFestivalsForDate(dateStr) {
+            return FESTIVALS.filter(f => festivalMatchesDate(f, dateStr));
+        }
+
+        // 当天生效的彩蛋（多个重叠时取列表中最靠前的）
+        function getActiveFestival(dateStr) {
+            const list = getFestivalsForDate(dateStr || getToday());
+            return list.length ? list[0] : null;
+        }
+
+        // 当天（或彩蛋窗口内）的节气彩蛋：优先取窗口内，其次取"今天的节气"
+        function getActiveTermFestival(dateStr) {
+            const d = dateStr || getToday();
+            const list = getFestivalsForDate(d).filter(f => f.dateType === 'solar');
+            return list.length ? list[0] : null;
+        }
+
+        // 节气当天的氛围提示（按节气给出不同文案）
+        function getTermTip(term) {
+            const t = term || getCurrentSolarTerm(getToday());
+            if (!t) return '雪原的四季在悄悄流转。';
+            if (t.date === getToday()) return '今天就是「' + t.name + '」，雪原的节气又翻过一页。';
+            return '雪原进入「' + t.name + '」，天地在悄悄换季。';
+        }
+
+        // 当前节气（用于展示）
+        function getCurrentSolarTerm(dateStr) {
+            const year = parseInt(String(dateStr || getToday()).slice(0, 4), 10);
+            let current = null;
+            for (let y = year - 1; y <= year; y++) {
+                for (let n = 0; n < 24; n++) {
+                    const d = solarTermDate(y, n);
+                    if (d <= dateStr) current = { name: SOLAR_TERM_NAMES[n], date: d };
+                }
+            }
+            return current;
+        }
+
+        // 节日限定物品掉落：每天每个彩蛋最多一次，专注满 15 分钟才有机会
+        function rollFestivalDrop() {
+            const today = getToday();
+            const fest = getActiveFestival(today);
+            if (!fest) return null;
+            // 节气只换氛围，不掉落限定物品
+            if (!hasFestivalItem(fest)) return null;
+            if (userData.festivalDrops && userData.festivalDrops[today] === fest.id) return null;
+            // 25% 概率掉出节日限定物品（配合彩蛋横幅的提示）
+            if (Math.random() > 0.25) return null;
+            const item = FESTIVAL_ITEMS[fest.item];
+            if (!item) return null;
+            if (!userData.festivalDrops || typeof userData.festivalDrops !== 'object') userData.festivalDrops = {};
+            userData.festivalDrops[today] = fest.id;
+            addUserItem(fest.item, item[0], 1);
+            unlockTheme(fest.theme);
+            pushTravelerLog(`${nowTimeStr()} ${fest.icon} ${fest.name}的礼物：${fest.item}`);
+            return { name: fest.item, festival: fest };
+        }
+
+        // 节日横幅 + 主题 + 特效
+        let activeFestivalId = null;
+        function renderFestivalBanner() {
+            const banner = document.getElementById('festivalBanner');
+            if (!banner) return;
+            const fest = getActiveFestival();
+            const termFest = getActiveTermFestival();
+            const term = termFest || getCurrentSolarTerm();
+            const parts = [];
+            if (fest) {
+                // 节日：显示节日横幅 + 限定物品
+                parts.push(`<span class="festival-item">${fest.icon} ${fest.name}</span><span class="festival-text">${escHtml(fest.banner)}</span>`);
+            } else if (term) {
+                // 节气：只展示氛围（当天提示 / 当前节气提示）
+                parts.push(`<span class="festival-item">${term.icon || '🌤️'} 节气 · ${term.name}</span><span class="festival-text">${escHtml(getTermTip(term))}</span>`);
+            }
+            if (!parts.length) {
+                banner.style.display = 'none';
+                banner.innerHTML = '';
+                return;
+            }
+            banner.style.display = 'flex';
+            banner.innerHTML = parts.join('');
+            banner.classList.toggle('is-festival', !!fest);
+        }
+
+        function applyFestivalTheme() {
+            // 节日优先；没有节日时用节气彩蛋的主题做氛围
+            const fest = getActiveFestival() || getActiveTermFestival();
+            const body = document.body;
+            const want = fest ? 'fest-' + fest.id : '';
+            if (body.dataset.festivalTheme === want) return;
+            body.dataset.festivalTheme = want;
+            // 节日主题以 class 叠加在现有主题之上，结束后自动移除
+            [...body.classList].filter(c => c.startsWith('fest-')).forEach(c => body.classList.remove(c));
+            if (fest) body.classList.add('fest-' + fest.id);
+            activeFestivalId = fest ? fest.id : null;
+        }
+
+        function initFestival() {
+            renderFestivalBanner();
+            applyFestivalTheme();
+            refreshHeaderSubtitle();
+            const fest = getActiveFestival();
+            const termFest = !fest ? getActiveTermFestival() : null;
+            const active = fest || termFest;
+            if (active) unlockTheme(active.theme);
+            // 打开页面时若正好是节日/节气，给一次轻提示（每天只提示一次）
+            const today = getToday();
+            if (active && userData.lastFestivalToast !== today) {
+                userData.lastFestivalToast = today;
+                forceSaveAll();
+                if (fest) {
+                    showToast(fest.dateType === 'solar'
+                        ? `${fest.icon} 今天是${fest.name}，雪原换上了节气的色彩`
+                        : `${fest.icon} 今天是${fest.name}！雪原换上了节日装扮`, 3600);
+                } else {
+                    showToast(`${termFest.icon || '🌤️'} 今天是${termFest.name}，雪原换上了节气的色彩`, 3200);
+                }
+            }
+            updateSnowGlyphs();
+        }
+
+        // 跨天时刷新节日状态
+        let lastFestivalDay = getToday();
+        function checkFestivalDayChange() {
+            const today = getToday();
+            if (today === lastFestivalDay) return;
+            lastFestivalDay = today;
+            initFestival();
+        }
+
+        // 节日特效需要重新生成飘落元素
+        function updateSnowGlyphs() {
+            initSnowfall(adventureState.weather);
+        }
+
 
         function forceSaveAll() {
             saveJSON(LS_KEYS.userData, userData);
@@ -1275,19 +1841,48 @@
             if (travelerState.lastStreak === undefined) travelerState.lastStreak = 0;
             if (!travelerState.backpack) travelerState.backpack = [];
             if (!travelerState.log) travelerState.log = [];
-            normalizeAnserCtx();
 
             // userData 补全
             if (!userData.weeklyEggClaimed && userData.weeklyEggClaimed !== null) userData.weeklyEggClaimed = null;
             if (!userData.lastDailyDraw && userData.lastDailyDraw !== null) userData.lastDailyDraw = null;
+            // 存档格式清洗：打卡记录必须挂在对象上，卡片数量必须是数字
+            if (!userData.checkins || typeof userData.checkins !== 'object' || Array.isArray(userData.checkins)) userData.checkins = {};
+            if (!userData.festivalDrops || typeof userData.festivalDrops !== 'object') userData.festivalDrops = {};
+            if (!Array.isArray(userData.cards)) userData.cards = [];
+            userData.cards = userData.cards
+                .filter(c => Array.isArray(c) && typeof c[0] === 'string')
+                .map(c => [c[0], (typeof c[1] === 'string' ? c[1] : (getItemByName(c[0]) ? getItemByName(c[0])[1] : '')), Math.max(0, numOr(c[2], 1))])
+                .filter(c => c[2] > 0);
+            if (userData.lastDailyDraw !== null && userData.lastDailyDraw !== undefined && !isValidLocalDate(userData.lastDailyDraw)) userData.lastDailyDraw = null;
+            if (userData.weeklyEggClaimed !== null && userData.weeklyEggClaimed !== undefined && !isValidLocalDate(userData.weeklyEggClaimed)) userData.weeklyEggClaimed = null;
+
+            // travelerState 数值补全（导入损坏存档时避免 NaN 污染所有计算）
+            travelerState.temperature = clamp(numOr(travelerState.temperature, -10), -30, 10);
+            travelerState.health = clamp(numOr(travelerState.health, 80), 0, 100);
+            travelerState.hunger = clamp(numOr(travelerState.hunger, 70), 0, 100);
+            travelerState.mood = clamp(numOr(travelerState.mood, 60), 0, 100);
+            travelerState.tentLevel = clamp(Math.floor(numOr(travelerState.tentLevel, 0)), 0, TENT_LEVELS.length);
+            if (!Number.isFinite(travelerState.lastUpdate) || travelerState.lastUpdate <= 0) travelerState.lastUpdate = Date.now() / 1000;
+            // 旧版本把 [名称, 时间戳, 耐久] 存进背包，这里保持兼容：第 3 位即耐久
+            travelerState.backpack = travelerState.backpack
+                .filter(b => Array.isArray(b) && typeof b[0] === 'string')
+                .map(b => [b[0], numOr(b[1], Date.now() / 1000), Math.max(1, Math.floor(numOr(b[2], 1)))]);
+
+            // 旧存档的 lastStreak 迁移（必须放到最后，此时 checkins 已清洗）
+            if (needsStreakInit) {
+                travelerState.lastStreak = calcStats().streak;
+                needsStreakInit = false;
+            }
         }
 
         // ==================== 物品查询与堆叠 ====================
+        // 物品记录统一格式：[名称, 描述, 用户查看文本, 旅行者使用文本, 分类, 效果]
         function getItemByName(name) {
             for (const pool of Object.values(CARD_POOL)) for (const item of pool) if (item[0] === name) return item;
             for (const pool of Object.values(DROP_POOL)) for (const item of pool) if (item[0] === name) return item;
-            // 新增：搜索求生破烂池
             for (const item of SURVIVAL_SCRAPS) if (item[0] === name) return item;
+            // 节日/节气彩蛋物品
+            for (const item of FESTIVAL_ITEM_LIST) if (item[0] === name) return item;
             return null;
         }
         function getTravelerUseText(name) { const i = getItemByName(name); return i ? i[3] : null; }
@@ -1296,28 +1891,47 @@
         function getCardRarity(name) {
             for (const [r, pool] of Object.entries(CARD_POOL)) for (const item of pool) if (item[0] === name) return r;
             for (const [r, pool] of Object.entries(DROP_POOL)) for (const item of pool) if (item[0] === name) return r;
+            if (FESTIVAL_ITEM_NAMES.has(name)) return '彩蛋';
             return '普通';
+        }
+        // 统一读取"使用时生效的数值"（耐久物品用 onUse，一次性物品用自身字段）
+        function getUseEffect(name) {
+            const effect = getItemEffect(name);
+            if (!effect) return {};
+            if (effect.durability !== undefined) return effect.onUse || {};
+            const out = {};
+            ['health', 'hunger', 'mood', 'temp'].forEach(k => { if (effect[k] !== undefined) out[k] = effect[k]; });
+            return out;
         }
 
         function addUserItem(name, desc, count = 1) {
             if (count <= 0) return;
+            const item = getItemByName(name);
+            // 物品描述以物品池为准，避免调用方把时间戳、耐久等参数误传成描述
+            const text = (item && typeof item[1] === 'string') ? item[1] : (typeof desc === 'string' ? desc : '');
             const existing = userData.cards.find(c => c[0] === name);
             if (existing) {
-                existing[2] = (existing[2] || 1) + count;
+                existing[2] = numOr(existing[2], 1) + count;
+                existing[1] = text;
             } else {
-                userData.cards.push([name, desc, count]);
+                userData.cards.push([name, text, count]);
             }
         }
         function removeUserItem(name, count = 1) {
             const idx = userData.cards.findIndex(c => c[0] === name);
             if (idx === -1) return false;
             const item = userData.cards[idx];
-            if (item[2] > count) {
-                item[2] -= count;
+            const have = numOr(item[2], 0);
+            if (have > count) {
+                item[2] = have - count;
             } else {
                 userData.cards.splice(idx, 1);
             }
             return true;
+        }
+        function getUserItemCount(name) {
+            const item = userData.cards.find(c => c[0] === name);
+            return item ? numOr(item[2], 0) : 0;
         }
         function getAllOwnedNames() {
             const names = new Set();
@@ -1325,198 +1939,43 @@
             travelerState.backpack.forEach(([name]) => names.add(name));
             return names;
         }
-
-        // ==================== 物品给予工具（背包已满则放入用户背包） ====================
-        const TRAVELER_BACKPACK_MAX = 10;
-        // 把物品交给旅行者：旅行者背包放得下则入旅行者背包，否则回落到用户背包
-        function grantItemToTraveler(name, count = 1) {
-            const item = getItemByName(name);
-            const desc = item ? item[1] : name;
-            for (let i = 0; i < count; i++) {
-                if (travelerState.backpack.length < TRAVELER_BACKPACK_MAX) {
-                    const durability = (getItemEffect(name)?.durability) || 1;
-                    travelerState.backpack.push([name, Date.now() / 1000, durability]);
-                } else {
-                    addUserItem(name, desc, 1);
-                }
-            }
-        }
-
-        // ==================== 安瑟 NPC：任务发放与结算 ====================
-        const ANSER_RESCUE_HEALTH = 20;           // 健康低于此值时，安瑟发布补给型支线
-        const ANSER_DAILY_LIMIT = 10;             // 每天最多主动接取任务的次数（绝境时解除限制）
-        const ANSER_MAX_PENDING = 3;              // 最多同时进行中的任务数
-        // 每种任务类型最多同时进行几个（连续打卡任务最多 1 个）
-        const ANSER_MAX_PER_GOAL = { streak: 1 };
-        const ANSER_QUEST_POOL = [
-            // 专注 25 分钟 → 一次性治疗药膏
-            {
-                title: "为旅行者补一口热汤",
-                desc: "完成一个 25 分钟的番茄钟（专注计时）",
-                goal: 'focus', need: 25 * 60,
-                rewards: [
-                    { name: "治疗药膏", qty: 1 },
-                    { name: "干粮块", qty: 1 }
-                ]
-            },
-            // 打卡 3 条 → 耐久捕兽夹
-            {
-                title: "踩出一条脚印",
-                desc: "在今日打卡里记满 3 条",
-                goal: 'checkin', need: 3,
-                rewards: [{ name: "捕兽夹", qty: 1 }]
-            },
-            // 保持天气清爽（棕色任务改为：出门一趟）→ 一次性指南针
-            {
-                title: "替安瑟望一望北境",
-                desc: "在该任务进行的时段内，完成 1 条以上的打卡",
-                goal: 'checkin', need: 1,
-                rewards: [{ name: "指南针", qty: 1 }]
-            },
-            // 新增：专注 45 分钟 → 稀有物品
-            {
-                title: "陪旅行者沉下心来",
-                desc: "完成一个 45 分钟的番茄钟（专注计时）",
-                goal: 'focus', need: 45 * 60,
-                rewards: [
-                    { name: "保温水壶", qty: 1 },
-                    { name: "暖石", qty: 1 }
-                ]
-            },
-            // 新增：单次打卡 → 通用补给
-            {
-                title: "留下第一道足迹",
-                desc: "在今日打卡里记满 1 条",
-                goal: 'checkin', need: 1,
-                rewards: [
-                    { name: "干粮块", qty: 1 },
-                    { name: "励志纸条", qty: 1 }
-                ]
-            },
-            // 新增：连续打卡 3 天 → 稀有物资（此类型最多同时 1 个）
-            {
-                title: "守望三天风雪",
-                desc: "连续打卡 3 天（今天也要算上哦）",
-                goal: 'streak', need: 3,
-                rewards: [
-                    { name: "保温睡袋", qty: 1 },
-                    { name: "治疗药膏", qty: 1 }
-                ]
-            }
-        ];
-        // 旅行者是否处于绝境（任一属性跌破阈值即视为陷入绝境）
-        // 旅行者是否处于绝境（任一属性跌破阈值即视为陷入绝境）
-        function travelerInDespair() {
-            return travelerState.hunger <= 8 || travelerState.mood <= 8 ||
-                   travelerState.health <= 18 || travelerState.temperature <= -28;
-        }
-        // 根据旅行者状况挑选一条安瑟派发的任务；若无可接类型则返回 null
-        function anserOfferTask() {
-            const t = travelerState;
-            // 生命垂危时优先发布补给支线
-            if (t.health <= ANSER_RESCUE_HEALTH) {
-                return {
-                    title: "救急补给",
-                    desc: "完成一个 10 分钟以上的番茄钟，为旅行者换一份热食",
-                    goal: 'focus', need: 10 * 60,
-                    rewards: [
-                        { name: "干粮块", qty: 2 },
-                        { name: "治疗药膏", qty: 1 }
-                    ]
-                };
-            }
-            const pending = travelerState.anserCtx.pending;
-            // 过滤掉已达同类型上限的任务（如连续打卡任务最多同时 1 个）
-            const candidates = ANSER_QUEST_POOL.filter(q =>
-                pending.filter(p => p.goal === q.goal).length < (ANSER_MAX_PER_GOAL[q.goal] ?? Infinity)
-            );
-            return randChoice(candidates);
-        }
-        // 结算：根据任务目标返回是否达成
-        function checkAnserQuestDone(quest, minutes = 0) {
-            if (quest.goal === 'focus') return minutes >= quest.need / 60;
-            if (quest.goal === 'checkin') return (userData.checkins[getToday()] || []).length >= quest.need;
-            if (quest.goal === 'streak') return calcStats().streak >= quest.need;
-            return false;
-        }
-        // 结算任务：达成则发奖
-        function settleAnserQuest(goalType, minutes = 0) {
-            const ctx = travelerState.anserCtx;
-            if (!ctx || !ctx.pending.length) return;
-
-            let settled = false;
-            // 遍历当前所有进行中的任务，结算与该事件匹配的
-            for (let i = ctx.pending.length - 1; i >= 0; i--) {
-                const quest = ctx.pending[i];
-                if (quest.goal !== goalType || !checkAnserQuestDone(quest, minutes)) continue;
-
-                // 发奖：优先旅行者背包，满了进用户背包
-                const granted = [];
-                for (const r of quest.rewards || []) {
-                    grantItemToTraveler(r.name, r.qty || 1);
-                    granted.push(r.name);
-                }
-                pushTravelerLog(`${nowTimeStr()} ✨ 安瑟任务的奖励已送达：${quest.title} → ${granted.join('、')}。`);
-                showToast(`✨ 安瑟任务的奖励已送达：${granted.join('、')}`, 3500);
-                ctx.pending.splice(i, 1);
-                settled = true;
-            }
-            if (!settled) return;
-
-            forceSaveAll();
-            renderPanel('checkin'); // 刷新，便于展示入包信息
-            updateTravelerBar();
-        }
-
-        // 今日已接任务次数（跨天自动清零）
-        function anserAcceptCountToday() {
-            const ctx = travelerState.anserCtx;
-            const today = getToday();
-            if (ctx.acceptDate !== today) {
-                ctx.acceptDate = today;
-                ctx.acceptCount = 0;
-            }
-            return ctx.acceptCount;
-        }
-        // 尝试从安瑟处接任务；有进行中任务/超限额/超次数则返回相应提示
-        function anserAcceptTask() {
-            const ctx = travelerState.anserCtx;
-            const inDespair = travelerInDespair();
-
-            const quest = anserOfferTask();
-            if (!quest) {
-                return { ok: false, msg: '喵，安瑟想了一圈，暂时想不出新差事了喵……' };
-            }
-            // 每日接任务次数已达上限（绝境时不受限制）
-            if (!inDespair && anserAcceptCountToday() >= ANSER_DAILY_LIMIT) {
-                return { ok: false, msg: `喵，今天安瑟能帮的忙就到这啦（已经接了 ${ANSER_DAILY_LIMIT} 次），明天再来找我吧～` };
-            }
-            // 同时进行中的任务已达上限（绝境时不受限制）
-            if (!inDespair && ctx.pending.length >= ANSER_MAX_PENDING) {
-                return { ok: false, msg: `喵，你手头的差事已经够多了（最多 ${ANSER_MAX_PENDING} 个），先完成再去接新的吧～` };
-            }
-            const now = Date.now();
-            ctx.pending.push({ ...quest, startedAt: now });
-            ctx.acceptCount++;
-            forceSaveAll();
-            return { ok: true, quest, pendingCount: ctx.pending.length, acceptCount: ctx.acceptCount };
-        }
-        // 查看当前已接任务（用于“查看任务”等指令）
-        function anserListTasks() {
-            const ctx = travelerState.anserCtx;
-            const pending = ctx.pending;
-            if (!pending.length) return '喵，旅行者现在没有接下任何差事哦，对我说“接任务”就能领一份～';
-            const list = pending.map((q, i) => `${i + 1}. 「${q.title}」：${q.desc}`).join('；');
-            const inDespair = travelerInDespair();
-            const left = Math.max(0, ANSER_DAILY_LIMIT - anserAcceptCountToday());
-            const quota = inDespair ? '（绝境中，今日不限次数）' : `（今日还可接 ${left} 次）`;
-            return `喵，你已接下 ${pending.length}/${ANSER_MAX_PENDING} 个差事${quota}：${list}。`;
-        }
+        
         // ==================== 旅行者状态 ====================
         function updateTravelerState(nowSec = Date.now()/1000) {
-            const elapsed = nowSec - (travelerState.lastUpdate || nowSec);
+            const lastUpdate = numOr(travelerState.lastUpdate, nowSec);
+            const elapsed = nowSec - lastUpdate;
+            // 先处理帐篷升降级（必须在 return 之前，否则连续天数变化时帐篷永远不更新）
+            const todayStr = getToday();
+            if (todayStr !== (travelerState.tentCheckedDate || '')) {
+                const currentStreak = calcStats().streak;
+                // 根据当前连续天数重新计算帐篷等级（支持平滑升降）
+                let newLevel = 0;
+                for (let i = TENT_LEVELS.length - 1; i >= 0; i--) {
+                    if (currentStreak >= TENT_LEVELS[i].days) {
+                        newLevel = i + 1;
+                        break;
+                    }
+                }
+                const oldLevel = numOr(travelerState.tentLevel, 0);
+                if (newLevel > oldLevel) {
+                    travelerState.tentLevel = newLevel;
+                    pushTravelerLog(`${nowTimeStr()} ⛺ ${TENT_LEVELS[newLevel - 1].log}`);
+                } else if (newLevel < oldLevel && newLevel === 0) {
+                    travelerState.tentLevel = 0;
+                    pushTravelerLog(`${nowTimeStr()} 🏕️ 连续天数减少，帐篷已被风雪摧毁。`);
+                } else if (newLevel < oldLevel) {
+                    travelerState.tentLevel = newLevel;
+                    pushTravelerLog(`${nowTimeStr()} 🏕️ 连续天数减少，帐篷降级至「${TENT_LEVELS[newLevel - 1].name}」。`);
+                }
+                travelerState.lastStreak = currentStreak;
+                travelerState.tentCheckedDate = todayStr;
+            }
+
             const hours = Math.min(elapsed / 3600, MAX_OFFLINE_HOURS);
-            if (hours <= 0) return;
+            if (!(hours > 0)) {
+                travelerState.lastUpdate = nowSec;
+                return;
+            }
 
             // 帐篷减免比例
             const tentReduction = (travelerState.tentLevel > 0 && travelerState.tentLevel <= TENT_LEVELS.length)
@@ -1563,40 +2022,13 @@
             travelerState.hunger      = clamp(travelerState.hunger,      0, 100);
             travelerState.mood        = clamp(travelerState.mood,        0, 100);
 
-            // 离线使用背包物品
+            // 离线使用背包物品（仅在真正离线时；在线由定时器每分钟尝试一次，避免重复消耗）
             if (hours > 0.5) {
                 const usageCycles = Math.floor(hours);
                 for (let i = 0; i < usageCycles; i++) {
                     autoUseBackpackItem();
                     if (travelerState.backpack.length === 0) break;
                 }
-            }
-
-            // 帐篷升级/降级
-            const todayStr = getToday();
-            if (todayStr !== (travelerState.tentCheckedDate || '')) {
-                const currentStreak = calcStats().streak;
-                // 根据当前连续天数重新计算帐篷等级（支持平滑升降）
-                let newLevel = 0;
-                for (let i = TENT_LEVELS.length - 1; i >= 0; i--) {
-                    if (currentStreak >= TENT_LEVELS[i].days) {
-                        newLevel = i + 1;
-                        break;
-                    }
-                }
-                const oldLevel = travelerState.tentLevel || 0;
-                if (newLevel > oldLevel) {
-                    travelerState.tentLevel = newLevel;
-                    pushTravelerLog(`${nowTimeStr()} ⛺ ${TENT_LEVELS[newLevel - 1].log}`);
-                } else if (newLevel < oldLevel && newLevel === 0) {
-                    travelerState.tentLevel = 0;
-                    pushTravelerLog(`${nowTimeStr()} 🏕️ 连续天数减少，帐篷已被风雪摧毁。`);
-                } else if (newLevel < oldLevel) {
-                    travelerState.tentLevel = newLevel;
-                    pushTravelerLog(`${nowTimeStr()} 🏕️ 连续天数减少，帐篷降级至「${TENT_LEVELS[newLevel - 1].name}」。`);
-                }
-                travelerState.lastStreak = currentStreak;
-                travelerState.tentCheckedDate = todayStr;
             }
 
             // 脏标记
@@ -1650,21 +2082,15 @@
 
                     const item = bp[idx];
                     const itemName = item[0];
-                    const durability = item[2] || 1;
+                    // 背包记录格式为 [名称, 放入时间戳, 耐久]，这里只改耐久、保留时间戳
+                    const durability = Math.max(1, Math.floor(numOr(item[2], 1)));
                     const effect = getItemEffect(itemName);
 
                     // 耐久物品处理
-                    if (effect?.durability !== undefined) {
+                    if (effect && effect.durability !== undefined) {
                         if (Math.random() < 0.3) {
                             const newDurability = durability - 1;
-                            const useEffect = effect.onUse || {};
-                            if (Object.keys(useEffect).length > 0) {
-                                applyEffect(useEffect);
-                            } else {
-                                ['hunger','health','temp','mood'].forEach(k => {
-                                    if (effect[k] !== undefined) applyEffect({[k]: effect[k]});
-                                });
-                            }
+                            applyEffect(getUseEffect(itemName));
                             const useText = getTravelerUseText(itemName) || `旅行者使用了${itemName}。`;
                             pushTravelerLog(`${nowTimeStr()} ${useText}（剩余耐久：${newDurability}）`);
                             if (newDurability <= 0) {
@@ -1679,8 +2105,9 @@
                     }
                     // 一次性物品处理
                     else {
-                        if (effect) applyEffect(effect);
+                        applyEffect(getUseEffect(itemName));
                         const useText = getTravelerUseText(itemName) || `旅行者使用了${itemName}。`;
+                        // 一次性物品（如求生物品）的耐久位没有意义，消耗后直接移除
                         pushTravelerLog(`${nowTimeStr()} ${useText}`);
                         bp.splice(idx, 1);
                         return useText;
@@ -1724,31 +2151,25 @@
                 applyEffect(eventObj.effects);
             }
 
-            // 若事件描述里有“捡到/采集/获得/收获”物资意向，给旅行者真实发一件通用物资（放不下则入用户背包）
-            const evenText = eventObj.text || '';
-            if (!isExtreme && /(捡到|收集|采集|获得|收获|拾取|捞到|换到|带回来)/.test(evenText)) {
-                const evenPool = ['干粮块', '暖石', '绷带', '冻莓干', '能量棒', '励志纸条', '幸运兔脚', '破旧手套'];
-                const evenItem = evenPool[Math.floor(Math.random() * evenPool.length)];
-                grantItemToTraveler(evenItem, 1);
-                pushTravelerLog(`${nowTimeStr()} 🎒 ${evenText}——旅行者把「${evenItem}」揣回了背包。`);
-            }
-
             // 记录日志
             const timeStr = nowTimeStr();
             if (isExtreme) {
                 // 极端状态：只记录通用文本，不显示具体效果
                 pushTravelerLog(`${timeStr} ⚠️旅行者陷入了绝境，正在艰难挣扎。`);
             } else {
-                // 普通事件：正常显示效果数值
+                // 普通事件：记录事件摘要 + 数值变化（原先只记数值，日志里看不出发生了什么）
                 const effectStr = formatEffects(eventObj.effects);
-                if (effectStr) {
-                    pushTravelerLog(`${timeStr} 事件：${effectStr}`);
-                }
+                const brief = eventObj.text.length > 16 ? eventObj.text.slice(0, 16) + '…' : eventObj.text;
+                pushTravelerLog(`${timeStr} ${brief}${effectStr ? ' ' + effectStr : ''}`);
             }
 
+            // 在线拾荒：旅行者独自前行时有概率捡到劣质求生品（危机时概率更高）
+            scavengeOnline(nowSec);
+
            // 天气变化更新飘雪
+            const oldWeather = adventureState.weather;
             const newWeather = randChoice(WEATHERS);
-            if (newWeather !== adventureState.weather) {
+            if (newWeather !== oldWeather) {
                 initSnowfall(newWeather);
             }
 
@@ -1759,54 +2180,88 @@
                 updatedAt: nowSec,
             };
             forceSaveAll();
+            if (newWeather !== oldWeather) refreshHeaderSubtitle();
+        }
+
+        // 在线拾荒：从 SURVIVAL_SCRAPS 里挑一件，80% 当场用掉、20% 收进背包
+        function scavengeOnline(nowSec = Date.now() / 1000) {
+            if (!Array.isArray(SURVIVAL_SCRAPS) || !SURVIVAL_SCRAPS.length) return;
+            const isCrisis = travelerState.hunger < 30 || travelerState.temperature < -10 || travelerState.health < 25;
+            const chance = isCrisis ? 0.25 : 0.08;
+            if (Math.random() >= chance) return;
+            const needFood = travelerState.hunger < 30;
+            const needWarm = travelerState.temperature < -15;
+            const needMedical = travelerState.health < 30;
+            const candidates = SURVIVAL_SCRAPS.filter(item => {
+                if (needFood && item[4] === 'food') return true;
+                if (needWarm && item[4] === 'warm') return true;
+                if (needMedical && item[4] === 'medical') return true;
+                return !needFood && !needWarm && !needMedical;
+            });
+            const item = randChoice(candidates.length ? candidates : SURVIVAL_SCRAPS);
+            if (Math.random() < 0.8) {
+                applyEffect(getUseEffect(item[0]));
+                pushTravelerLog(`${nowTimeStr()} 旅行者从雪里刨出了点${item[0]}，当场就用掉了。`);
+            } else if (travelerState.backpack.length < 10) {
+                travelerState.backpack.push([item[0], nowSec, 1]);
+                pushTravelerLog(`${nowTimeStr()} 旅行者从雪里刨出了点${item[0]}，小心地收进背包。`);
+            }
         }
 
         function getAdventureReport() {
             const nowSec = Date.now() / 1000;
             updateTravelerState(nowSec);
-            if (!adventureState.updatedAt || nowSec - adventureState.updatedAt >= ADVENTURE_REFRESH_SEC) {
+            const updatedAt = numOr(adventureState.updatedAt, 0);
+            if (!updatedAt || nowSec - updatedAt >= ADVENTURE_REFRESH_SEC) {
                 refreshAdventure();
-                    }
-                    return {
-                        weather: adventureState.weather,
-                        event: adventureState.event,
-                        updatedAt: adventureState.updatedAt,
-                        traveler: { ...travelerState },
-                    };
-                }
+            }
+            return {
+                weather: adventureState.weather,
+                event: adventureState.event,
+                updatedAt: numOr(adventureState.updatedAt, nowSec),
+                traveler: { ...travelerState },
+            };
+        }
 
         // ==================== 打卡与统计 ====================
         function addCheckin(task, duration) {
             const today = getToday();
-            userData.checkins[today] = userData.checkins[today] || [];
+            if (!userData.checkins || typeof userData.checkins !== 'object') userData.checkins = {};
+            if (!Array.isArray(userData.checkins[today])) userData.checkins[today] = [];
+            const dur = Number(duration);
+            // 时间戳是删除/编辑记录的唯一标识：同一秒内连续打卡时递增，避免两条记录互相覆盖
+            let ts = Math.floor(Date.now() / 1000);
+            const taken = new Set(userData.checkins[today].map(e => e && e.timestamp));
+            while (taken.has(ts)) ts++;
             userData.checkins[today].push({
-                timestamp: Math.floor(Date.now() / 1000),
+                timestamp: ts,
                 task: task || '通用',
                 done: true,
-                duration: duration || null,
+                duration: (Number.isFinite(dur) && dur > 0) ? Math.round(dur) : null,
             });
             forceSaveAll();
-            // 结算安瑟任务（打卡类）
-            settleAnserQuest('checkin');
         }
 
         function clearTodayCheckins(taskName = null) {
             const today = getToday();
-            if (!userData.checkins[today]) return 0;
+            if (!Array.isArray(userData.checkins[today])) return 0;
             if (taskName) {
                 const before = userData.checkins[today].length;
                 userData.checkins[today] = userData.checkins[today].filter(e => e.task !== taskName);
-                return before - userData.checkins[today].length;
+                if (userData.checkins[today].length === 0) delete userData.checkins[today];
+                forceSaveAll();
+                return before - (userData.checkins[today] ? userData.checkins[today].length : 0);
             } else {
                 const cnt = userData.checkins[today].length;
                 delete userData.checkins[today];
+                forceSaveAll();
                 return cnt;
             }
         }
         // 根据时间戳删除单条打卡记录
         function removeCheckinByTimestamp(timestamp) {
             const today = getToday();
-            if (!userData.checkins[today]) return false;
+            if (!Array.isArray(userData.checkins[today])) return false;
             const before = userData.checkins[today].length;
             userData.checkins[today] = userData.checkins[today].filter(e => e.timestamp !== timestamp);
             const changed = userData.checkins[today].length < before;
@@ -1820,7 +2275,7 @@
         // 更新指定记录的任务名称
         function updateCheckinTask(timestamp, newTask) {
             const today = getToday();
-            if (!userData.checkins[today]) return false;
+            if (!Array.isArray(userData.checkins[today])) return false;
             const entry = userData.checkins[today].find(e => e.timestamp === timestamp);
             if (entry) {
                 entry.task = newTask;
@@ -1830,26 +2285,31 @@
             return false;
         }
         function calcStats(filterDate = null) {
-            const days = Object.keys(userData.checkins).sort();
+            const checkins = (userData.checkins && typeof userData.checkins === 'object') ? userData.checkins : {};
+            // 只统计"真的有记录"的日期（空数组不应算作打卡日）
+            const days = Object.keys(checkins).filter(d => Array.isArray(checkins[d]) && checkins[d].length > 0).sort();
             if (!days.length) return { total: 0, streak: 0, tasks: {}, totalDurationToday: 0 };
             const today = getToday(), yesterday = getYesterday();
             const dateSet = new Set(days);
-            let streak = 0, d = yesterday;
-            while (dateSet.has(d)) {
+            let streak = 0, d = yesterday, guard = 0;
+            while (dateSet.has(d) && guard++ < 4000) {
                 streak++;
-                d = getLocalDate(new Date(d + 'T00:00:00+08:00').getTime() - 86400000);
+                const prev = shiftLocalDate(d, -1);
+                if (!prev) break; // 遇到非法日期直接停止，避免 RangeError 让整页崩掉
+                d = prev;
             }
             if (dateSet.has(today)) streak++;
             const tasks = {};
-            const entries = filterDate ? (userData.checkins[filterDate] || []) : Object.values(userData.checkins).flat();
+            const entries = (filterDate ? (checkins[filterDate] || []) : Object.values(checkins).flat()).filter(e => e && typeof e === 'object');
             for (const e of entries) {
-                tasks[e.task] = tasks[e.task] || { count: 0, totalDuration: 0 };
-                tasks[e.task].count++;
-                if (e.duration != null) tasks[e.task].totalDuration += e.duration;
+                const name = e.task || '通用';
+                tasks[name] = tasks[name] || { count: 0, totalDuration: 0 };
+                tasks[name].count++;
+                if (e.duration != null && Number.isFinite(Number(e.duration))) tasks[name].totalDuration += Number(e.duration);
             }
             let totalDurationToday = 0;
             if (filterDate === getToday()) {
-                totalDurationToday = (userData.checkins[getToday()] || []).reduce((s, e) => s + (e.duration || 0), 0);
+                totalDurationToday = (checkins[getToday()] || []).reduce((s, e) => s + numOr(e && e.duration, 0), 0);
             }
             return { total: days.length, streak, tasks, totalDurationToday };
         }
@@ -1874,39 +2334,38 @@
             return drawCard(ownedNames, prefer);
         }
 
+        function canDrawToday() {
+            const today = getToday();
+            const hasCheckin = Array.isArray(userData.checkins[today]) && userData.checkins[today].length > 0;
+            if (!hasCheckin) return false;
+            return userData.lastDailyDraw !== today;
+        }
+
         function processDailyDraw() {
             const today = getToday();
-            if (!(today in userData.checkins)) return null; // 今日无打卡
+            if (!Array.isArray(userData.checkins[today]) || userData.checkins[today].length === 0) {
+                return { ok: false, reason: 'noCheckin' }; // 今日无打卡
+            }
+            if (userData.lastDailyDraw === today) {
+                return { ok: false, reason: 'already' }; // 今天已经抽过卡
+            }
 
             const streak = calcStats().streak;
             const ownedNames = getAllOwnedNames();
 
-            // 检查今天是否已抽过每日卡
-            if (userData.lastDailyDraw === today && userData.weeklyEggClaimed !== today && streak >= 7) {
-                // 今日已抽过卡，但连续7天彩蛋未领 → 允许抽彩蛋
-            } else if (userData.lastDailyDraw === today) {
-                return null; // 今天已经抽过卡，且无彩蛋可领
-            }
-
-            let card, isExtra = false;
-            if (streak >= 7 && userData.weeklyEggClaimed !== today) {
-                isExtra = true;
+            let card = null, isExtra = false;
+            if (streak >= 7) {
                 card = drawCard(ownedNames, '传说');
-                if (card) userData.weeklyEggClaimed = today;
-            } else {
-                card = drawByProbability(ownedNames);
+                isExtra = !!card;
             }
+            if (!card) card = drawByProbability(ownedNames);
 
-            if (card) {
-                addUserItem(card.name, card.desc, 1);
-                userData.lastDailyDraw = today;
-                forceSaveAll();
-                return { name: card.name, desc: card.desc, isExtra };
-            } else {
-                userData.lastDailyDraw = today; // 防止无卡可抽时仍能无限抽
-                forceSaveAll();
-                return null;
-            }
+            userData.lastDailyDraw = today; // 无论有没有抽到都消耗今日次数
+            forceSaveAll();
+            if (!card) return { ok: false, reason: 'empty' };
+            addUserItem(card.name, card.desc, 1);
+            forceSaveAll();
+            return { ok: true, name: card.name, desc: card.desc, isExtra };
         }
 
     
@@ -1918,62 +2377,130 @@
             totalSeconds: 25 * 60,
             remainingSeconds: 25 * 60,
             elapsedFocusSeconds: 0,
-            status: 'idle',
+            status: 'idle',          // idle / running / paused
             intervalId: null,
-            lastTickTime: null,
             taskName: '番茄钟专注',
-            mode: 'countdown' , // 新增：'countdown' 倒计时 / 'stopwatch' 正计时
-            startTime: 0 
+            mode: 'countdown',       // countdown 倒计时 / stopwatch 正计时
+            startTime: 0,
+            lastTotal: 0             // 上一轮完成的专注秒数（用于"再来一轮"与完成提示）
         };
+        const TOMATO_PRESETS = [15, 25, 45, 60];
+        const TOMATO_RING_LEN = 2 * Math.PI * 52; // 与 .tomato-ring-fg 的 r=52 对应
 
         function formatTomatoTime(sec, mode) {
-            if (mode === 'stopwatch') {
-                // 正计时：显示已用时间 MM:SS
-                const m = Math.floor(sec / 60);
-                const s = Math.floor(sec % 60);
-                return '+' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-            } else {
-                // 倒计时：显示剩余时间
-                const m = Math.floor(Math.max(0, sec) / 60);
-                const s = Math.floor(Math.max(0, sec) % 60);
-                return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            const safe = Math.max(0, Math.floor(numOr(sec, 0)));
+            const m = Math.floor(safe / 60);
+            const s = safe % 60;
+            const text = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            return mode === 'stopwatch' ? '+' + text : text;
+        }
+
+        // 当前用于展示的秒数
+        function tomatoDisplaySeconds() {
+            return tomatoState.mode === 'stopwatch'
+                ? tomatoState.elapsedFocusSeconds
+                : tomatoState.remainingSeconds;
+        }
+        // 环形进度 0~1
+        function tomatoProgress() {
+            if (tomatoState.mode === 'stopwatch') {
+                // 正计时：每满 25 分钟一圈
+                return clamp((tomatoState.elapsedFocusSeconds % 1500) / 1500, 0, 1);
             }
+            if (!(tomatoState.totalSeconds > 0)) return 0;
+            return clamp(1 - tomatoState.remainingSeconds / tomatoState.totalSeconds, 0, 1);
         }
 
         function updateTomatoUI() {
+            const ring = document.getElementById('tomatoRing');
             const display = document.getElementById('tomatoDisplay');
+            const label = document.getElementById('tomatoPhase');
+            const meta = document.getElementById('tomatoMeta');
             const startBtn = document.getElementById('btnTomatoStart');
+            const stopBtn = document.getElementById('btnTomatoStop');
             const modeBtn = document.getElementById('btnTomatoMode');
+            const bar = document.getElementById('tomatoBar');
+            const barWrap = document.getElementById('tomatoProgress');
+            const phase = tomatoState.status;
 
-            if (display) {
-                if (tomatoState.mode === 'stopwatch') {
-                    display.textContent = formatTomatoTime(tomatoState.elapsedFocusSeconds, 'stopwatch');
+            // ---- 时间与环形进度 ----
+            const timeStr = formatTomatoTime(tomatoDisplaySeconds(), tomatoState.mode);
+            if (display) display.textContent = timeStr;
+            if (ring) ring.style.strokeDashoffset = String(TOMATO_RING_LEN * (1 - tomatoProgress()));
+            if (label) {
+                label.textContent = phase === 'running' ? '专注中'
+                    : phase === 'paused' ? '已暂停'
+                    : tomatoState.mode === 'stopwatch' ? '待开始 · 正计时' : `待开始 · ${Math.round(tomatoState.totalSeconds / 60)} 分钟`;
+            }
+            const root = document.getElementById('tomatoRoot');
+            if (root) {
+                root.classList.toggle('is-running', phase === 'running');
+                root.classList.toggle('is-paused', phase === 'paused');
+            }
+            if (bar) bar.style.width = (tomatoProgress() * 100).toFixed(2) + '%';
+            if (barWrap) barWrap.setAttribute('aria-valuenow', Math.round(tomatoProgress() * 100));
+
+            // ---- 本次掉落的紧凑展示 ----
+            if (meta) {
+                if (currentTomatoDrops.length) {
+                    meta.textContent = '📦 ' + currentTomatoDrops.map(d => `${d.rarity}·${d.name}`).join('，');
+                } else if (tomatoState.lastTotal >= 60) {
+                    meta.textContent = `上一轮专注 ${Math.round(tomatoState.lastTotal / 60)} 分钟`;
                 } else {
-                    display.textContent = formatTomatoTime(tomatoState.remainingSeconds, 'countdown');
+                    meta.textContent = tomatoState.mode === 'stopwatch'
+                        ? '正计时模式 · 满 1 分钟才会记录'
+                        : '专注 1 分钟以上即可记录打卡';
                 }
             }
 
+            // ---- 按钮 ----
             if (startBtn) {
-                if (tomatoState.status === 'running') {
+                if (phase === 'running') {
                     startBtn.textContent = '⏸ 暂停';
                     startBtn.className = 'btn btn-outline btn-sm';
+                } else if (phase === 'paused') {
+                    startBtn.textContent = '▶ 继续';
+                    startBtn.className = 'btn btn-primary btn-sm';
                 } else {
                     startBtn.textContent = '▶ 开始';
                     startBtn.className = 'btn btn-primary btn-sm';
                 }
             }
-
+            if (stopBtn) {
+                stopBtn.disabled = (phase === 'idle');
+                stopBtn.title = phase === 'idle' ? '计时开始后才能结束' : '结束本次专注并记录打卡';
+            }
             if (modeBtn) {
                 modeBtn.textContent = tomatoState.mode === 'countdown' ? '⏱ 正计时' : '⏳ 倒计时';
+                modeBtn.disabled = (phase !== 'idle');
             }
+            // 预设按钮：只有空闲时可选，并高亮当前档位
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const min = parseInt(btn.dataset.min, 10);
+                const active = tomatoState.mode === 'countdown'
+                    && Math.abs(tomatoState.totalSeconds - min * 60) < 1;
+                btn.classList.toggle('active', active);
+                btn.disabled = (phase !== 'idle');
+            });
+            const customInput = document.getElementById('tomatoCustomMin');
+            if (customInput) customInput.disabled = (phase !== 'idle');
 
-            const stopBtn = document.getElementById('btnTomatoStop');
-            if (stopBtn) stopBtn.disabled = (tomatoState.status === 'idle');
-            // 更新网页标题
-            const timeStr = tomatoState.mode === 'stopwatch'
-                ? formatTomatoTime(tomatoState.elapsedFocusSeconds, 'stopwatch')
-                : formatTomatoTime(tomatoState.remainingSeconds, 'countdown');
-            document.title = `${timeStr} - 卡卡查克 · 雪原冒险`;
+            // ---- 网页标题（document.title，不重写 title 标签）----
+            if (phase === 'running') {
+                document.title = `${timeStr} · 专注中 - 卡卡查克`;
+            } else if (phase === 'paused') {
+                document.title = `${timeStr} · 已暂停 - 卡卡查克`;
+            } else {
+                document.title = '卡卡查克 · 雪原冒险日志';
+            }
+        }
+
+        // 按真实时钟计算已专注秒数（暂停时以累计值为准）
+        function tomatoElapsedNow() {
+            if (tomatoState.status === 'running') {
+                return Math.max(0, (Date.now() - tomatoState.startTime) / 1000);
+            }
+            return Math.max(0, numOr(tomatoState.elapsedFocusSeconds, 0));
         }
 
         function startTomato() {
@@ -1981,77 +2508,73 @@
                 pauseTomato();
                 return;
             }
+            const now = Date.now();
             if (tomatoState.status === 'idle') {
                 // 全新开始
-                tomatoState.status = 'running';
-                tomatoState.startTime = Date.now();
+                if (tomatoState.mode === 'countdown' && !(tomatoState.totalSeconds > 0)) tomatoState.totalSeconds = 25 * 60;
                 tomatoState.elapsedFocusSeconds = 0;
-                tomatoState.remainingSeconds = tomatoState.totalSeconds;
-            } else if (tomatoState.status === 'paused') {
-                // 从暂停恢复：调整 startTime 以保持累计
-                tomatoState.status = 'running';
-                const now = Date.now();
-                if (tomatoState.mode === 'countdown') {
-                    const accumulated = tomatoState.totalSeconds - tomatoState.remainingSeconds;
-                    tomatoState.startTime = now - (accumulated * 1000);
-                } else {
-                    tomatoState.startTime = now - (tomatoState.elapsedFocusSeconds * 1000);
-                }
+                tomatoState.remainingSeconds = tomatoState.mode === 'countdown' ? tomatoState.totalSeconds : 0;
+                tomatoState.startTime = now;
+            } else {
+                // 从暂停恢复：用累计秒数反推起点，保证时间连续
+                tomatoState.startTime = now - tomatoState.elapsedFocusSeconds * 1000;
             }
+            tomatoState.status = 'running';
             if (!tomatoState.intervalId) {
                 tomatoState.intervalId = setInterval(tickTomato, 1000);
             }
+            tickTomato();          // 立即刷新一次
             scheduleTomatoCompletion();
             updateTomatoUI();
         }
 
         function pauseTomato() {
-            if (tomatoState.status === 'running') {
-                const now = Date.now();
-                const delta = (now - tomatoState.startTime) / 1000;
-                if (tomatoState.mode === 'stopwatch') {
-                    tomatoState.elapsedFocusSeconds += delta;
-                } else {
-                    tomatoState.remainingSeconds = Math.max(0, tomatoState.totalSeconds - (tomatoState.elapsedFocusSeconds + delta));
-                    tomatoState.elapsedFocusSeconds += delta;
-                }
-                tomatoState.status = 'paused';
+            if (tomatoState.status !== 'running') return;
+            const elapsed = tomatoElapsedNow();
+            tomatoState.elapsedFocusSeconds = elapsed;
+            if (tomatoState.mode === 'countdown') {
+                tomatoState.remainingSeconds = Math.max(0, tomatoState.totalSeconds - elapsed);
+            }
+            tomatoState.status = 'paused';
+            if (tomatoState.intervalId) clearInterval(tomatoState.intervalId);
+            tomatoState.intervalId = null;
+            clearTomatoCompletion();
+            updateTomatoUI();
+        }
+
+        // 重置到空闲状态（可指定保留的专注秒数用于提示）
+        function resetTomatoState(keepTotal) {
+            if (tomatoState.intervalId) {
                 clearInterval(tomatoState.intervalId);
                 tomatoState.intervalId = null;
-                clearTomatoCompletion();
-                updateTomatoUI();
             }
+            clearTomatoCompletion();
+            tomatoState.status = 'idle';
+            tomatoState.startTime = 0;
+            tomatoState.elapsedFocusSeconds = 0;
+            tomatoState.remainingSeconds = tomatoState.mode === 'countdown' ? tomatoState.totalSeconds : 0;
+            tomatoState.lastTotal = numOr(keepTotal, 0);
         }
 
         function stopTomato(record = true) {
             if (tomatoState.status === 'idle') return;
+            const realElapsed = tomatoElapsedNow();
+            let msg = null;
 
-            // 计算实际专注秒数
-            let realElapsed = 0;
-            if (tomatoState.status === 'running') {
-                const now = Date.now();
-                if (tomatoState.mode === 'stopwatch') {
-                    realElapsed = tomatoState.elapsedFocusSeconds + (now - tomatoState.startTime) / 1000;
-                } else {
-                    // countdown: (now - startTime) 已包含全部经过时间（暂停恢复时 startTime 已调整），无需再加 previousElapsed
-                    realElapsed = (now - tomatoState.startTime) / 1000;
-                }
-            } else if (tomatoState.status === 'paused') {
-                realElapsed = tomatoState.elapsedFocusSeconds;
+            if (!record) {
+                resetTomatoState(realElapsed);
+                updateTomatoUI();
+                return;
             }
 
-            
-
-            if (record && realElapsed >= 60) {
+            if (realElapsed >= 60) {
                 const minutes = Math.floor(realElapsed / 60);
                 addCheckin(tomatoState.taskName || '番茄钟专注', minutes);
-                let msg = `✅ 番茄钟完成！已记录 ${minutes} 分钟专注。`;
-
-                // 清空上次记录，准备装新掉落
                 currentTomatoDrops = [];
+                msg = `✅ 番茄钟完成！已记录 ${minutes} 分钟专注。`;
 
                 // ---------- 掉落逻辑 ----------
-                if (minutes >= 15) {                // 正式版用 15，测试可改为 1
+                if (minutes >= 15) {
                     const slotCount = Math.min(Math.floor(minutes / 30) + 1, 4);
                     for (let i = 0; i < slotCount; i++) {
                         let preferRarity = '普通';
@@ -2060,7 +2583,6 @@
                             if (rand < 0.1) preferRarity = '传说';
                             else if (rand < 0.3) preferRarity = '稀有';
                         }
-
                         if (preferRarity === '普通') {
                             const item = dropCommonItem();
                             if (item) {
@@ -2076,49 +2598,44 @@
                                 // 池空降级为普通
                                 const commonItem = dropCommonItem();
                                 if (commonItem) {
-                                    currentTomatoDrops.push({ name: commonItem[0], rarity: '普通（' + preferRarity + '池空）' });
+                                    currentTomatoDrops.push({ name: commonItem[0], rarity: '普通' });
                                     msg += ' 🎒 获得【' + commonItem[0] + '】（' + preferRarity + '池已空）';
                                 }
                             }
                         }
                     }
                 }
-
-                showToast(msg, 4000);
+                // 节日/节气限定掉落（每个彩蛋每天最多一次）
+                const festivalDrop = rollFestivalDrop();
+                if (festivalDrop) {
+                    currentTomatoDrops.push({ name: festivalDrop.name, rarity: '彩蛋' });
+                    msg += ' 🎉 节日彩蛋：【' + festivalDrop.name + '】';
+                }
                 forceSaveAll();
-                // 结算安瑟任务（专注类）
-                settleAnserQuest('focus', Math.max(minutes, 0));
-                renderPanel('checkin');   // 重新渲染打卡面板（会用到 currentTomatoDrops）
-                updateTravelerBar();
-            } else if (record && realElapsed < 60) {
-                showToast('⚠️ 专注时间不足1分钟，未记录打卡。', 2500);
+            } else {
+                msg = '⚠️ 专注时间不足1分钟，未记录打卡。';
             }
 
-            // 清理计时器，重置番茄钟状态
-            if (tomatoState.intervalId) {
-                clearInterval(tomatoState.intervalId);
-                tomatoState.intervalId = null;
+            resetTomatoState(realElapsed);
+            if (msg) showToast(msg, realElapsed >= 60 ? 4200 : 2500);
+
+            if (realElapsed >= 60) {
+                updateTravelerBar();
+                renderPanel('checkin'); // 重绘打卡面板：新记录 + 本次掉落
+            } else {
+                updateTomatoUI();
             }
-            clearTomatoCompletion();
-            tomatoState.status = 'idle';
-            tomatoState.elapsedFocusSeconds = 0;
-            tomatoState.remainingSeconds = tomatoState.totalSeconds;
-            updateTomatoUI();
         }
 
         function tickTomato() {
             if (tomatoState.status !== 'running') return;
-            const now = Date.now();
-            const totalElapsed = (now - tomatoState.startTime) / 1000;
-
-            if (tomatoState.mode === 'stopwatch') {
-                tomatoState.elapsedFocusSeconds = totalElapsed;
-            } else {
-                const remaining = tomatoState.totalSeconds - totalElapsed;
-                tomatoState.elapsedFocusSeconds = totalElapsed;
+            const elapsed = Math.max(0, (Date.now() - tomatoState.startTime) / 1000);
+            tomatoState.elapsedFocusSeconds = elapsed;
+            if (tomatoState.mode === 'countdown') {
+                const remaining = tomatoState.totalSeconds - elapsed;
                 if (remaining <= 0) {
                     tomatoState.remainingSeconds = 0;
-                    stopTomato(true);
+                    stopTomato(true); // 到点自动完成并记录
                     return;
                 }
                 tomatoState.remainingSeconds = remaining;
@@ -2138,6 +2655,7 @@
             const delay = endMs - Date.now();
             if (delay <= 0) return; // 已到点，交给 tickTomato 处理
             tomatoCompletionTimer = setTimeout(() => {
+                tomatoCompletionTimer = null;
                 if (tomatoState.status === 'running') tickTomato();
             }, delay + 50);
         }
@@ -2147,62 +2665,63 @@
                 tomatoCompletionTimer = null;
             }
         }
-        // 回到页面时，按真实已过时间立即校正/完成（避免只在切回时才结束）
+        // 回到页面时，按真实已过时间立即校正/完成
         function reconcileTomato() {
             if (tomatoState.status === 'running') tickTomato();
         }
 
         function setTomatoPreset(minutes) {
-            if (tomatoState.status !== 'idle') return;
-            tomatoState.totalSeconds = minutes * 60;
-            tomatoState.remainingSeconds = minutes * 60;
+            const min = Math.round(numOr(minutes, 0));
+            if (!(min > 0)) return;
+            const clamped = clamp(min, 1, 240);
+            tomatoState.totalSeconds = clamped * 60;
             tomatoState.mode = 'countdown';
-            updateTomatoUI();
-        }
-
-        function toggleTomatoMode() {
-            if (tomatoState.status !== 'idle') return;
-            tomatoState.mode = tomatoState.mode === 'countdown' ? 'stopwatch' : 'countdown';
-            if (tomatoState.mode === 'stopwatch') {
-                tomatoState.elapsedFocusSeconds = 0;
-                tomatoState.remainingSeconds = 0;
-            } else {
+            if (tomatoState.status === 'idle') {
                 tomatoState.remainingSeconds = tomatoState.totalSeconds;
                 tomatoState.elapsedFocusSeconds = 0;
             }
+            updateTomatoUI();
+            if (clamped !== min) showToast('⏳ 番茄时长已限制在 1~240 分钟之间', 2400);
+        }
+
+        function toggleTomatoMode() {
+            if (tomatoState.status !== 'idle') {
+                showToast('⏳ 计时进行中，暂停或结束后才能切换模式', 2400);
+                return;
+            }
+            tomatoState.mode = tomatoState.mode === 'countdown' ? 'stopwatch' : 'countdown';
+            tomatoState.elapsedFocusSeconds = 0;
+            tomatoState.remainingSeconds = tomatoState.mode === 'countdown' ? tomatoState.totalSeconds : 0;
             updateTomatoUI();
         }
 
         // ==================== 赠送 ====================
         function giveToTraveler(name) {
+            if (!Array.isArray(travelerState.backpack)) travelerState.backpack = [];
             if (travelerState.backpack.length >= 10) {
                 showToast('🎒 旅行者背包已满（最多10件），暂时无法接受新物品。');
                 return null;
             }
             // 获取物品使用文本（仍用于日志）
             const useText = getTravelerUseText(name);
-            if (!useText) return null;
+            if (!useText) {
+                showToast(`⚠️ 「${name}」没有旅行者能用的效果`);
+                return null;
+            }
+            if (getUserItemCount(name) <= 0) return null;
             if (!removeUserItem(name, 1)) return null;
-            
-            travelerState.backpack.push([name, Date.now() / 1000, (getItemEffect(name)?.durability || 1)]);
-            
+
+            const effect = getItemEffect(name);
+            const durability = Math.max(1, Math.floor(numOr(effect && effect.durability, 1)));
+            travelerState.backpack.push([name, Date.now() / 1000, durability]);
+
             // 根据分类随机选择感谢语
             const category = getItemCategory(name) || 'default';
             const pool = THANKS_POOL[category] || THANKS_POOL.default;
             const thanks = pool[Math.floor(Math.random() * pool.length)];
-            
+
             forceSaveAll();
             return `旅行者收下了${name}，${thanks}`;
-        }
-
-        // ==================== Toast ====================
-        function showToast(msg, duration = 2800) {
-            const container = document.getElementById('toastContainer');
-            const el = document.createElement('div');
-            el.className = 'toast';
-            el.textContent = msg;
-            container.appendChild(el);
-            setTimeout(() => { if (el.parentNode) el.remove(); }, duration + 500);
         }
 
         // ==================== 存档导入导出 ====================
@@ -2226,49 +2745,74 @@
         function importSave(file) {
             const reader = new FileReader();
             reader.onload = function(e) {
+                let data;
                 try {
-                    const data = JSON.parse(e.target.result);
-                    if (!data.userData || !data.travelerState || !data.adventureState) {
-                        throw new Error('存档格式无效');
-                    }
+                    data = JSON.parse(e.target.result);
+                } catch (err) {
+                    showToast('⚠️ 文件不是有效的 JSON，导入失败。');
+                    return;
+                }
+                // 先校验再赋值，避免"导入一半"把当前存档写坏
+                if (!data || typeof data !== 'object' || !data.userData || !data.travelerState) {
+                    showToast('⚠️ 存档格式无效（缺少 userData / travelerState），导入失败。');
+                    return;
+                }
+                const prevUser = userData, prevTraveler = travelerState, prevAdventure = adventureState;
+                try {
                     userData = data.userData;
                     travelerState = data.travelerState;
-                    adventureState = data.adventureState;
+                    adventureState = (data.adventureState && typeof data.adventureState === 'object') ? data.adventureState : prevAdventure;
+                    if (!travelerState.lastStreak) needsStreakInit = (travelerState.lastStreak === undefined);
+                    migrateSaveData();       // 先迁移清洗，再落盘
+                    syncSavedSnapshot();
+                    updateTravelerState(Date.now() / 1000);
                     forceSaveAll();
-                    migrateSaveData(); 
+                    refreshHeaderSubtitle();
                     updateTravelerBar();
                     const activeTab = document.querySelector('.tab-btn.active');
                     if (activeTab) renderPanel(activeTab.dataset.tab);
                     showToast('📥 存档导入成功！');
                 } catch (err) {
-                    showToast('⚠️ 存档文件无效，导入失败。');
+                    userData = prevUser;
+                    travelerState = prevTraveler;
+                    adventureState = prevAdventure;
+                    syncSavedSnapshot();
+                    showToast('⚠️ 存档内容异常，已回滚到导入前的状态。');
                 }
             };
+            reader.onerror = () => showToast('⚠️ 读取文件失败，请重试。');
             reader.readAsText(file);
         }
 
         // ==================== UI 渲染 ====================
-        function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+        function escHtml(s) { const d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
+        function escAttr(s) { return escHtml(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
         function getWeatherScene(w) { const r = WEATHER_RATES[w]; return r ? r.scene : '天气状况未知，你小心地观察着四周。'; }
         function getWeatherDesc(w) { return getWeatherScene(w); } // 向后兼容
 
-        function updateTravelerBar() {
-            migrateSaveData();
-            updateTravelerState(Date.now() / 1000);
-            const t = travelerState;
-            document.getElementById('tempVal').textContent = Math.round(t.temperature);
-            document.getElementById('healthVal').textContent = Math.round(t.health);
-            document.getElementById('hungerVal').textContent = Math.round(t.hunger);
-            document.getElementById('moodVal').textContent = Math.round(t.mood);
-            document.getElementById('tempBar').style.width = ((t.temperature + 30) / 40 * 100) + '%';
-            document.getElementById('healthBar').style.width = t.health + '%';
-            document.getElementById('hungerBar').style.width = t.hunger + '%';
-            document.getElementById('moodBar').style.width = t.mood + '%';
+        // 同步"已保存快照"，避免导入/重置后脏标记比较基准错位
+        function syncSavedSnapshot() {
+            lastSavedTraveler = {
+                temperature: travelerState.temperature,
+                health: travelerState.health,
+                hunger: travelerState.hunger,
+                mood: travelerState.mood,
+                tentLevel: travelerState.tentLevel
+            };
+        }
+
+        // 根据天气 + 时段刷新副标题（也用于节日彩蛋提示）
+        function refreshHeaderSubtitle() {
+            const subEl = document.getElementById('headerSubtitle');
+            if (!subEl) return;
+            const fest = getActiveFestival();
+            if (fest && !subEl.classList.contains('festival-sub')) {
+                subEl.dataset.defaultSub = subEl.dataset.defaultSub || subEl.textContent;
+            }
             // 动态副标题：根据天气 + 时段变化
             const hour = new Date().getHours();
             const timeOfDay = hour < 6 ? '凌晨' : hour < 9 ? '清晨' : hour < 12 ? '上午' : hour < 14 ? '正午' : hour < 18 ? '下午' : hour < 22 ? '傍晚' : '深夜';
             const weatherSub = adventureState.weather || '晴朗';
-            const subEl = document.getElementById('headerSubtitle');
             const subTexts = {
                 '暴风雪': `🌪️ ${timeOfDay}的暴风雪像一头愤怒的巨兽，你只能弓着腰往前挪。`,
                 '晴朗':   `☀️ ${timeOfDay}的雪原格外明亮，阳光照在雪地上晃得人睁不开眼。`,
@@ -2281,29 +2825,49 @@
                 '白化天': `🌫️ ${timeOfDay}的白化天让你看不清三米外的路，只能凭着感觉深一脚浅一脚地走。`,
                 '钻石尘': `✨ ${timeOfDay}的钻石尘在阳光中闪烁，像是星星落在了人间。`
             };
-            if (subEl && subTexts[weatherSub]) {
+            // 节日/节气优先展示在副标题上
+            if (fest) {
+                subEl.textContent = fest.subtitle;
+                subEl.classList.add('festival-sub');
+            } else if (subTexts[weatherSub]) {
                 subEl.textContent = subTexts[weatherSub];
+                subEl.classList.remove('festival-sub');
             }
+        }
+
+        function updateTravelerBar() {
+            migrateSaveData();
+            updateTravelerState(Date.now() / 1000);
+            const t = travelerState;
+            const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            const setWidth = (id, v) => { const el = document.getElementById(id); if (el) el.style.width = clamp(v, 0, 100) + '%'; };
+            setText('tempVal', Math.round(t.temperature));
+            setText('healthVal', Math.round(t.health));
+            setText('hungerVal', Math.round(t.hunger));
+            setText('moodVal', Math.round(t.mood));
+            setWidth('tempBar', (t.temperature + 30) / 40 * 100);
+            setWidth('healthBar', t.health);
+            setWidth('hungerBar', t.hunger);
+            setWidth('moodBar', t.mood);
+            refreshHeaderSubtitle();
 
             // 天气场景描述（含帐篷联动效果提示）
             const weatherName = adventureState.weather || '晴朗';
             const wRate = WEATHER_RATES[weatherName] || {};
             const wScene = wRate.scene || '天空灰蒙蒙的，看不清远处的景象。';
-            const tentLevel = travelerState.tentLevel || 0;
+            const tentLevel = t.tentLevel || 0;
             const tentReduction = (tentLevel > 0 && tentLevel <= TENT_LEVELS.length) ? TENT_LEVELS[tentLevel - 1].reduction : 0;
             const weatherEl = document.getElementById('weatherTag');
-            weatherEl.textContent = '☁️ ' + weatherName;
-            weatherEl.title = wScene
-                + (tentReduction > 0 ? '\n\n🏕️ ' + TENT_DISPLAY_NAMES[tentLevel] + ' 减免了 ' + Math.round(tentReduction * 100) + '% 的温度衰减。' : '');
-
-            // 在 updateTravelerBar 的末尾，加入以下代码（放在 } 之前）
-            if (travelerState.health <= 5 && !dreamTriggered) {
-                showDream();
+            if (weatherEl) {
+                weatherEl.textContent = '☁️ ' + weatherName;
+                weatherEl.title = wScene
+                    + (tentReduction > 0 ? '\n\n🏕️ ' + TENT_DISPLAY_NAMES[tentLevel] + ' 减免了 ' + Math.round(tentReduction * 100) + '% 的温度衰减。' : '');
             }
-                // 更新帐篷图标与名称 + 悬停提示
+
+            // 更新帐篷图标与名称 + 悬停提示
             const tentTag = document.getElementById('tentTag');
             if (tentTag) {
-                const level = travelerState.tentLevel || 0;
+                const level = t.tentLevel || 0;
                 if (level > 0 && level < TENT_ICONS.length) {
                     tentTag.style.display = 'inline-block';
                     const info = TENT_LEVELS[level - 1];
@@ -2316,10 +2880,16 @@
                     tentTag.title = '每天打卡可升级帐篷，抵御风雪！';
                 }
             }
+
+            // 濒死梦境：放在最后触发，避免被后续渲染打断
+            if (t.health <= 5 && !dreamTriggered) {
+                showDream();
+            }
         }
 
         function renderPanel(tabName) {
             const container = document.getElementById('panelContainer');
+            if (!container) return;
             updateTravelerState(Date.now() / 1000);
             let html = '';
             switch (tabName) {
@@ -2333,38 +2903,100 @@
             if (tabName === 'checkin') updateTomatoUI();
         }
 
+        function renderTomatoSection() {
+            const phase = tomatoState.status;
+            const timeStr = formatTomatoTime(tomatoDisplaySeconds(), tomatoState.mode);
+            const pct = tomatoProgress();
+            const fest = getActiveFestival();
+            const phaseText = phase === 'running' ? '专注中'
+                : phase === 'paused' ? '已暂停'
+                : tomatoState.mode === 'stopwatch' ? '待开始 · 正计时'
+                : `待开始 · ${Math.round(tomatoState.totalSeconds / 60)} 分钟`;
+            const metaText = currentTomatoDrops.length
+                ? '📦 ' + currentTomatoDrops.map(d => `${d.rarity}·${d.name}`).join('，')
+                : (tomatoState.lastTotal >= 60
+                    ? `上一轮专注 ${Math.round(tomatoState.lastTotal / 60)} 分钟`
+                    : (tomatoState.mode === 'stopwatch' ? '正计时模式 · 满 1 分钟才会记录' : '专注 1 分钟以上即可记录打卡'));
+            const presets = TOMATO_PRESETS.map(m => {
+                const active = tomatoState.mode === 'countdown' && Math.abs(tomatoState.totalSeconds - m * 60) < 1;
+                return `<button class="tomato-chip${active ? ' active' : ''} preset-btn" data-min="${m}" ${phase !== 'idle' ? 'disabled' : ''}>${m}<span>分</span></button>`;
+            }).join('');
+
+            return `
+                <div class="tomato-section" id="tomatoRoot" data-status="${phase}" data-mode="${tomatoState.mode}">
+                    <div class="tomato-head">
+                        <h4><span class="tomato-emoji">🍅</span> 番茄钟</h4>
+                        <span class="tomato-phase" id="tomatoPhase">${phaseText}</span>
+                    </div>
+                    <div class="tomato-main">
+                        <div class="tomato-dial">
+                            <svg class="tomato-ring" viewBox="0 0 120 120" aria-hidden="true">
+                                <defs>
+                                    <linearGradient id="tomatoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#ff8a5c"/>
+                                        <stop offset="55%" stop-color="#f0c040"/>
+                                        <stop offset="100%" stop-color="#7ee0b8"/>
+                                    </linearGradient>
+                                </defs>
+                                <circle class="tomato-ring-bg" cx="60" cy="60" r="52"></circle>
+                                <circle class="tomato-ring-fg" id="tomatoRing" cx="60" cy="60" r="52"
+                                    stroke-dasharray="${TOMATO_RING_LEN.toFixed(2)}"
+                                    stroke-dashoffset="${(TOMATO_RING_LEN * (1 - pct)).toFixed(2)}"></circle>
+                            </svg>
+                            <div class="tomato-center">
+                                <div class="tomato-display" id="tomatoDisplay">${timeStr}</div>
+                                <div class="tomato-sub" id="tomatoMeta">${escHtml(metaText)}</div>
+                            </div>
+                        </div>
+                        <div class="tomato-controls">
+                            <div class="tomato-preset">${presets}
+                                <input type="number" id="tomatoCustomMin" class="tomato-custom" placeholder="自定义" min="1" max="240" ${phase !== 'idle' ? 'disabled' : ''}>
+                            </div>
+                            <div class="tomato-actions">
+                                <button class="btn ${phase === 'running' ? 'btn-outline' : 'btn-primary'} btn-sm tomato-main-btn" id="btnTomatoStart">${phase === 'running' ? '⏸ 暂停' : phase === 'paused' ? '▶ 继续' : '▶ 开始'}</button>
+                                <button class="btn btn-outline btn-sm" id="btnTomatoStop" ${phase === 'idle' ? 'disabled' : ''}>⏹ 结束并记录</button>
+                                <button class="btn btn-outline btn-sm" id="btnTomatoMode" ${phase !== 'idle' ? 'disabled' : ''}>${tomatoState.mode === 'countdown' ? '⏱ 正计时' : '⏳ 倒计时'}</button>
+                            </div>
+                            <input type="text" id="tomatoTaskInput" class="tomato-task-input" maxlength="40" placeholder="这次专注做什么？（回车开始）" value="${escAttr(tomatoState.taskName === '番茄钟专注' ? '' : tomatoState.taskName)}">
+                            <div class="tomato-progress" id="tomatoProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct * 100)}">
+                                <div class="tomato-progress-fill" id="tomatoBar" style="width:${(pct * 100).toFixed(2)}%"></div>
+                            </div>
+                            ${fest ? `<div class="tomato-festival-hint">🎉 今日「${fest.name}」：专注满 15 分钟有机会获得限定物品「${fest.item}」</div>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+        }
+
         function renderCheckinPanel() {
             const today = getToday();
-            const todayCheckins = userData.checkins[today] || [];
+            const todayCheckins = Array.isArray(userData.checkins[today]) ? userData.checkins[today] : [];
             const stats = calcStats(today);
             let listHtml = '';
-            if (todayCheckins.length > 0) {
-                for (const e of todayCheckins) {
-                    const timeStr = new Date(e.timestamp * 1000).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' });
-                    const durStr = e.duration ? `${e.duration}分钟` : '--';
-                    listHtml += `
+            for (const e of todayCheckins) {
+                const ts = numOr(e.timestamp, 0);
+                const timeStr = ts ? new Date(ts * 1000).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' }) : '--';
+                const durStr = e.duration ? `${e.duration}分钟` : '--';
+                listHtml += `
                     <li>
-                        <span class="task-name editable-task" data-timestamp="${e.timestamp}" title="点击修改任务名">✏️ ${escHtml(e.task)}</span>
+                        <span class="task-name editable-task" data-timestamp="${ts}" title="点击修改任务名">✏️ ${escHtml(e.task || '通用')}</span>
                         <span class="task-dur">⏱ ${durStr}</span>
                         <span class="task-time">${timeStr}</span>
-                        <button class="btn-delete-checkin" data-timestamp="${e.timestamp}" style="background:none;border:none;color:#e05555;cursor:pointer;font-size:1rem;padding:0 4px;" title="删除此记录">✕</button>
+                        <button class="btn-delete-checkin" data-timestamp="${ts}" title="删除此记录">✕</button>
                     </li>`;
-                }
             }
-            // 在 renderCheckinPanel 函数内，构建掉落日志的 HTML 变量
+            // 本次掉落
             let dropLogHtml = '';
             if (currentTomatoDrops.length > 0) {
-                dropLogHtml = '<div class="tomato-drop-area"><div class="drop-header" style="font-size:0.7rem;color:#94a3b8;">📦 本次掉落</div><ul class="drop-list">';
+                dropLogHtml = '<div class="tomato-drop-area"><div class="drop-header">📦 本次掉落</div><ul class="drop-list">';
                 for (const drop of currentTomatoDrops) {
-                    dropLogHtml += `<li>· ${drop.rarity} · ${drop.name}</li>`;
+                    dropLogHtml += `<li><span class="drop-rarity">${escHtml(drop.rarity)}</span> ${escHtml(drop.name)}</li>`;
                 }
                 dropLogHtml += '</ul></div>';
             }
-            // 滚动区域内容
             const scrollContent = todayCheckins.length > 0
                 ? `<ul class="checkin-list">${listHtml}</ul>`
-                : `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:0.9rem;padding:0 20px;text-align:center;"><div style="font-size:2.5rem;margin-bottom:8px;">📭</div><div>风声呜咽，雪花在帐篷外打着旋。</div><div style="margin-top:4px;font-size:0.8rem;color:#64748b;">今天还没有留下任何足迹……</div><div style="margin-top:6px;font-size:0.75rem;color:#475569;">输入任务名称，开始你的第一次打卡吧。</div></div>`;
-            
+                : `<div class="empty-state"><div class="empty-icon">📭</div><div>风声呜咽，雪花在帐篷外打着旋。</div><div class="empty-sub">今天还没有留下任何足迹……</div><div class="empty-tip">输入任务名称，开始你的第一次打卡吧。</div></div>`;
+            const canDraw = canDrawToday();
 
             return `
             <div class="panel" style="display:flex;flex-direction:column;height:100%;">
@@ -2374,48 +3006,28 @@
                     <input type="number" id="durInput" class="dur-input" placeholder="分钟" min="0" max="600">
                     <button class="btn btn-primary" id="btnCheckin">✅ 打卡</button>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <div class="row-actions">
                     <button class="btn btn-outline btn-sm" id="btnClearAll">🗑 清除今天全部</button>
                 </div>
-                <p style="font-size:0.82rem;color:var(--text2);margin:4px 0;">
+                <p class="checkin-summary">
                     📅 今日：<b>${todayCheckins.length}</b> 条打卡 | ⏱ 总专注：<b>${stats.totalDurationToday}</b> 分钟 | 🔥 连续：<b>${stats.streak}</b> 天
                 </p>
 
                 <!-- 打卡列表滚动区 -->
-                <div style="flex:1;overflow-y:auto;min-height:0;margin-bottom:12px;">
+                <div class="checkin-scroll">
                     ${scrollContent}
                 </div>
 
-                <!-- 抽卡按钮 -->
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                    <button class="btn btn-gold btn-sm" id="btnDrawCard">🎴 抽卡（每日）</button>
-                    <span style="font-size:0.75rem;color:var(--text2);align-self:center;">
-                        ${userData.lastDailyDraw === today ? '✅ 今日已抽卡' : '⬅ 打卡后可抽'}
-                    </span>
+                <!-- 抽卡 -->
+                <div class="row-actions" style="margin-bottom:10px;">
+                    <button class="btn btn-gold btn-sm" id="btnDrawCard" ${canDraw ? '' : 'disabled'}>🎴 抽卡（每日）</button>
+                    <span class="hint-text">${userData.lastDailyDraw === today ? '✅ 今日已抽卡' : (todayCheckins.length ? '⬅ 今日可抽' : '⬅ 打卡后可抽')}</span>
                 </div>
 
-                <hr style="border-color:var(--glass-border);margin:0 0 10px 0;">
+                <hr class="panel-divider">
 
                 <!-- 番茄钟（固定在底部） -->
-                <div class="tomato-section" style="flex-shrink:0;">
-                    <h4 style="margin:0 0 4px;color:var(--text);">🍅 番茄钟</h4>
-                    <div class="tomato-display" id="tomatoDisplay">${formatTomatoTime(tomatoState.remainingSeconds, tomatoState.mode)}</div>
-                    <div class="tomato-preset">
-                        <button class="btn btn-outline btn-sm preset-btn" data-min="15">15分</button>
-                        <button class="btn btn-outline btn-sm preset-btn" data-min="25">25分</button>
-                        <button class="btn btn-outline btn-sm preset-btn" data-min="30">30分</button>
-                        <button class="btn btn-outline btn-sm preset-btn" data-min="45">45分</button>
-                        <input type="number" id="tomatoCustomMin" class="tomato-custom" placeholder="自定义" min="1" max="120">
-                    </div>
-                    <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
-                        <button class="btn btn-primary btn-sm" id="btnTomatoStart">▶ 开始</button>
-                        <button class="btn btn-outline btn-sm" id="btnTomatoStop">⏹ 停止</button>
-                        <button class="btn btn-outline btn-sm" id="btnTomatoMode">⏱ 正计时</button>
-                        <input type="text" id="tomatoTaskInput" placeholder="任务名" value="番茄钟专注" style="width:120px;padding:4px 8px;border-radius:16px;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--text);font-size:0.78rem;">
-                    </div>
-                    ${dropLogHtml}
-                    </div>
-                </div>
+                ${renderTomatoSection()}
             </div>`;
         }
 
@@ -2443,11 +3055,13 @@
             const statusText = statusMsgs.length ? '【状态】' + statusMsgs.join(' ') : '';
 
             let logHtml = '';
-            if (t.log && t.log.length) {
+            if (Array.isArray(t.log) && t.log.length) {
                 logHtml = '<div style="margin-top:10px;"><span style="font-size:0.8rem;color:var(--text2);">📜 旅行者日志：</span><ul class="checkin-list">';
                 for (const entry of t.log.slice(-5)) logHtml += `<li style="font-size:0.75rem;color:var(--text2);">${escHtml(entry)}</li>`;
                 logHtml += '</ul></div>';
             }
+            const fest = getActiveFestival();
+            const term = getCurrentSolarTerm();
 
             return `
             <div class="panel">
@@ -2459,6 +3073,7 @@
                 </div>
                 <div style="font-size:0.75rem;color:var(--text2);margin:-4px 0 8px 0;font-style:italic;line-height:1.5;">“${escHtml(getWeatherScene(report.weather))}”</div>
                 <div class="adventure-event">🚶 ${escHtml(report.event)}</div>
+                ${fest ? `<div class="festival-note">${fest.icon} <b>${fest.name}</b> · 今日限定掉落「${fest.item}」：完成 15 分钟以上的专注有概率获得（每天一次）。</div>` : (term ? `<div class="festival-note term">🌤️ 节气 · <b>${term.name}</b>（${term.date.slice(5)}）—— 雪原进入了新的节气。</div>` : '')}
                 <div style="margin-top:8px;font-size:0.85rem;color:var(--text);">
                     🌡️ 温度:<b>${Math.round(t.temperature)}°C</b> · ❤️ 健康:<b>${Math.round(t.health)}</b> · 🍞 饱腹:<b>${Math.round(t.hunger)}</b> · 😊 心情:<b>${Math.round(t.mood)}</b>
                     ${(t.tentLevel || 0) > 0 ? '<br>🏕️ ' + TENT_DISPLAY_NAMES[t.tentLevel] + '（减免 ' + Math.round(TENT_LEVELS[t.tentLevel - 1].reduction * 100) + '% 温度衰减）' : '<br>🏕️ 无帐篷，风雪无阻'}
@@ -2472,15 +3087,16 @@
         }
 
         function renderCardsPanel() {
-            const cards = userData.cards.filter(c => c[2] > 0);
-            if (!cards.length) return '<div class="panel" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 20px;"><h3 style="width:100%;">🎒 我的背包</h3><div style="font-size:3rem;margin:10px 0;">🎒</div><div style="color:var(--text2);font-size:0.85rem;">背包随风晃动，轻飘飘的——里面什么也没有。</div><div style="color:#64748b;font-size:0.75rem;margin-top:4px;">专注学习或完成一个番茄钟，也许能捡到有用的东西。</div><div style="color:#475569;font-size:0.7rem;margin-top:8px;font-style:italic;">荒野里总有好东西等着被发现，只要你不停下脚步。</div></div>';
+            const cards = userData.cards.filter(c => numOr(c[2], 0) > 0);
+            if (!cards.length) return '<div class="panel"><h3>🎒 我的背包</h3><div class="empty-state" style="height:auto;padding:24px 12px;"><div class="empty-icon">🎒</div><div>背包随风晃动，轻飘飘的——里面什么也没有。</div><div class="empty-tip">专注学习或完成一个番茄钟，也许能捡到有用的东西。</div><div class="empty-sub" style="font-style:italic;">荒野里总有好东西等着被发现，只要你不停下脚步。</div></div></div>';
 
             let gridHtml = '';
             for (const [name, desc, cnt] of cards) {
                 const rarity = getCardRarity(name);
-                const rarityClass = rarity === '传说' ? 'legend' : rarity === '稀有' ? 'rare' : '';
-                const badgeClass = rarity === '传说' ? 'badge-legend' : rarity === '稀有' ? 'badge-rare' : 'badge-common';
+                const rarityClass = rarity === '传说' ? 'legend' : rarity === '稀有' ? 'rare' : rarity === '彩蛋' ? 'egg' : '';
+                const badgeClass = rarity === '传说' ? 'badge-legend' : rarity === '稀有' ? 'badge-rare' : rarity === '彩蛋' ? 'badge-egg' : 'badge-common';
                 const countStr = cnt > 1 ? `<span class="card-count">x${cnt}</span>` : '';
+                const nameAttr = escAttr(name);
 
                 gridHtml += `
                 <div class="card-item ${rarityClass}">
@@ -2488,18 +3104,18 @@
                     <div class="card-name">${escHtml(name)}${countStr}</div>
                     <div class="card-desc">${escHtml(desc)}</div>
                     <div class="card-actions">
-                        <button class="btn btn-outline btn-sm view-card-btn" data-name="${escHtml(name)}">🔍 查看</button>
-                        <button class="btn btn-gold btn-sm give-card-btn" data-name="${escHtml(name)}">🎁 赠送</button>
+                        <button class="btn btn-outline btn-sm view-card-btn" data-name="${nameAttr}">🔍 查看</button>
+                        <button class="btn btn-gold btn-sm give-card-btn" data-name="${nameAttr}">🎁 赠送</button>
                     </div>
                 </div>`;
             }
-            return `<div class="panel"><h3>🎒 我的背包</h3><p style="font-size:0.8rem;color:#94a3b8;margin-bottom:6px;">共 <b>${cards.length}</b> 种物品</p><div class="card-grid">${gridHtml}</div></div>`;
+            return `<div class="panel"><h3>🎒 我的背包</h3><p class="hint-text" style="margin-bottom:6px;">共 <b>${cards.length}</b> 种物品 · 点击「查看」阅读你与它的故事</p><div class="card-grid">${gridHtml}</div></div>`;
         }
 
         function renderStatsPanel() {
             const stats = calcStats();
             let tasksHtml = '';
-            const entries = Object.entries(stats.tasks);
+            const entries = Object.entries(stats.tasks).sort((a, b) => b[1].count - a[1].count);
             if (entries.length) {
                 tasksHtml = '<ul class="checkin-list">';
                 for (const [name, s] of entries) {
@@ -2511,21 +3127,25 @@
                     tasksHtml += `<li><span class="task-name">· ${escHtml(name)}：${s.count} 次</span><span class="task-dur">${durStr}</span></li>`;
                 }
                 tasksHtml += '</ul>';
-            } else tasksHtml = '<p style="color:#94a3b8;">暂无任务记录。</p>';
-            const todayDur = (userData.checkins[getToday()] || []).reduce((s, e) => s + (e.duration || 0), 0);
+            } else tasksHtml = '<p style="color:var(--text2);">暂无任务记录。</p>';
+            const todayDur = (userData.checkins[getToday()] || []).reduce((s, e) => s + numOr(e && e.duration, 0), 0);
+            const fest = getActiveFestival();
             return `
             <div class="panel">
                 <h3>📊 历史累计统计</h3>
                 <p style="font-size:0.9rem;margin-bottom:4px;">
                     📅 总打卡天数：<b>${stats.total}</b> 天 | 🔥 连续打卡：<b>${stats.streak}</b> 天 | ⏱ 今日专注：<b>${todayDur}</b> 分钟
                 </p>
+                <p class="hint-text" style="margin-bottom:8px;">🎒 背包物品：<b>${userData.cards.filter(c => numOr(c[2], 0) > 0).length}</b> 种 · 旅行者行囊：<b>${(travelerState.backpack || []).length}</b>/10</p>
                 ${tasksHtml}
-                ${stats.streak >= 7 ? '<p style="color:#f0c040;">🌟 连续一周打卡达成！雪原的精灵为你歌唱！</p>' : ''}
+                ${stats.streak >= 7 ? '<p style="color:var(--gold);">🌟 连续一周打卡达成！雪原的精灵为你歌唱！</p>' : ''}
+                ${fest ? `<p style="color:var(--accent);font-size:0.82rem;">🎉 今日彩蛋「${fest.name}」：${fest.desc}</p>` : ''}
                 <!-- 存档管理 -->
                 <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
                     <button class="btn btn-outline btn-sm" id="btnExport">📤 导出存档</button>
                     <label class="btn btn-outline btn-sm" for="importFileStats">📥 导入存档</label>
                     <input type="file" id="importFileStats" accept=".json" style="display:none;">
+                    <button class="btn btn-outline btn-sm" id="btnResetTheme">🎨 重置主题为经典</button>
                 </div>
             </div>`;
         }
@@ -2533,17 +3153,21 @@
         function bindPanelEvents(tabName) {
             if (tabName === 'checkin') {
                 const doCheckin = () => {
-                    const task = document.getElementById('taskInput').value.trim();
-                    if (!task) { showToast('⚠️ 请输入任务名称'); return; }
-                    let dur = document.getElementById('durInput').value ? parseInt(document.getElementById('durInput').value) : null;
+                    const taskEl = document.getElementById('taskInput');
+                    const durEl = document.getElementById('durInput');
+                    if (!taskEl || !durEl) return;
+                    const task = taskEl.value.trim();
+                    if (!task) { showToast('⚠️ 请输入任务名称'); taskEl.focus(); return; }
+                    let dur = durEl.value ? parseInt(durEl.value, 10) : null;
                     let wasTrimmed = false;
+                    if (Number.isNaN(dur) || dur <= 0) dur = null;
                     if (dur !== null && dur > 600) {
                         dur = 600;
                         wasTrimmed = true;
                     }
                     addCheckin(task, dur);
-                    document.getElementById('taskInput').value = '';
-                    document.getElementById('durInput').value = '';
+                    taskEl.value = '';
+                    durEl.value = '';
                     if (wasTrimmed) {
                         showToast('⚠️ 单次打卡时长已自动调整为600分钟（上限）。', 3000);
                     } else {
@@ -2552,27 +3176,23 @@
                     renderPanel('checkin');
                     updateTravelerBar();
                 };
-                // 回车键直接提交（任务名或时长输入框均可）
-                document.getElementById('taskInput')?.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') { e.preventDefault(); doCheckin(); }
-                });
-                document.getElementById('durInput')?.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') { e.preventDefault(); doCheckin(); }
-                });
                 document.getElementById('btnCheckin')?.addEventListener('click', doCheckin);
+                // 回车即可打卡
+                document.getElementById('taskInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doCheckin(); } });
+                document.getElementById('durInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doCheckin(); } });
 
                 document.getElementById('btnClearAll')?.addEventListener('click', () => {
                     const cnt = clearTodayCheckins();
-                    forceSaveAll();
                     showToast(cnt > 0 ? `✅ 已清除今天 ${cnt} 条记录` : '📅 今天还没有打卡记录');
                     renderPanel('checkin');
+                    updateTravelerBar();
                 });
 
                 // 删除单条记录
                 document.querySelectorAll('.btn-delete-checkin').forEach(btn => {
                     btn.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        const ts = parseInt(btn.dataset.timestamp);
+                        const ts = parseInt(btn.dataset.timestamp, 10);
                         if (removeCheckinByTimestamp(ts)) {
                             showToast('🗑️ 记录已删除');
                             renderPanel('checkin');
@@ -2585,66 +3205,70 @@
                 document.querySelectorAll('.editable-task').forEach(span => {
                     span.addEventListener('click', function (e) {
                         e.stopPropagation();
-                        const ts = parseInt(this.dataset.timestamp);
+                        const ts = parseInt(this.dataset.timestamp, 10);
                         const currentText = this.textContent.replace('✏️ ', '').trim();
 
-                        // 创建输入框
                         const input = document.createElement('input');
                         input.type = 'text';
+                        input.maxLength = 60;
                         input.value = currentText;
-                        input.style.width = '80%';
-                        input.style.padding = '2px 6px';
-                        input.style.borderRadius = '4px';
-                        input.style.border = '1px solid #5eb0e5';
-                        input.style.background = 'var(--glass-bg)';
-                        input.style.color = '#d0d8e8';
-                        input.style.fontSize = '0.85rem';
-
-                        // 替换 span 为 input
+                        input.className = 'inline-edit';
                         this.replaceWith(input);
                         input.focus();
                         input.select();
 
+                        let finished = false;
                         const save = () => {
+                            if (finished) return;
+                            finished = true;
                             const newTask = input.value.trim();
                             if (newTask && newTask !== currentText) {
                                 updateCheckinTask(ts, newTask);
                                 showToast('✏️ 任务名已更新');
                             }
-                            // 重新渲染面板
                             renderPanel('checkin');
                             updateTravelerBar();
                         };
 
                         input.addEventListener('blur', save);
-                        input.addEventListener('keydown', (e) => {
-                            if (e.key === 'Enter') {
-                                e.preventDefault();
+                        input.addEventListener('keydown', (ev) => {
+                            if (ev.key === 'Enter') {
+                                ev.preventDefault();
                                 input.blur();
-                            } else if (e.key === 'Escape') {
+                            } else if (ev.key === 'Escape') {
                                 input.value = currentText;
                                 input.blur();
                             }
                         });
                     });
                 });
+
                 document.getElementById('btnDrawCard')?.addEventListener('click', () => {
-                    updateTravelerState(Date.now()/1000);
+                    updateTravelerState(Date.now() / 1000);
                     const result = processDailyDraw();
-                    if (!result) { showToast('⚠️ 今天还没有打卡，或者已经抽过卡了'); return; }
+                    if (!result || !result.ok) {
+                        const reason = result && result.reason;
+                        showToast(reason === 'already' ? '🎴 今天已经抽过卡啦，明天再来'
+                            : reason === 'empty' ? '🎴 所有物品都已收集，雪原没有新的礼物了'
+                            : '⚠️ 今天还没有打卡，打卡后才能抽卡');
+                        return;
+                    }
                     showToast(`${result.isExtra ? '🌈 连续七天彩蛋！传奇亮相！' : '🎴 每日抽卡'} 获得【${result.name}】`, 3500);
-                    forceSaveAll();
                     renderPanel('checkin');
                     updateTravelerBar();
                 });
+
+                // ---- 番茄钟 ----
                 document.querySelectorAll('.preset-btn').forEach(btn => {
-                    btn.addEventListener('click', () => setTomatoPreset(parseInt(btn.dataset.min)));
+                    btn.addEventListener('click', () => setTomatoPreset(parseInt(btn.dataset.min, 10)));
                 });
                 document.getElementById('tomatoCustomMin')?.addEventListener('change', function() {
-                    const val = parseInt(this.value);
+                    const val = parseInt(this.value, 10);
                     if (val && val > 0 && tomatoState.status === 'idle') {
                         setTomatoPreset(val);
                         this.value = '';
+                    } else if (tomatoState.status !== 'idle') {
+                        showToast('⏳ 计时进行中，暂停或结束后才能修改时长', 2400);
                     }
                 });
                 document.getElementById('btnTomatoStart')?.addEventListener('click', startTomato);
@@ -2652,6 +3276,9 @@
                 document.getElementById('btnTomatoMode')?.addEventListener('click', toggleTomatoMode);
                 document.getElementById('tomatoTaskInput')?.addEventListener('input', function() {
                     tomatoState.taskName = this.value.trim() || '番茄钟专注';
+                });
+                document.getElementById('tomatoTaskInput')?.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); startTomato(); }
                 });
             }
             if (tabName === 'cards') {
@@ -2678,10 +3305,14 @@
             if (tabName === 'stats') {
                 document.getElementById('btnExport')?.addEventListener('click', exportSave);
                 document.getElementById('importFileStats')?.addEventListener('change', function(e) {
-                    if (e.target.files.length > 0) {
+                    if (e.target.files && e.target.files.length > 0) {
                         importSave(e.target.files[0]);
                         e.target.value = '';
                     }
+                });
+                document.getElementById('btnResetTheme')?.addEventListener('click', () => {
+                    applyTheme('classic');
+                    showToast('🎨 已切换回经典极光蓝');
                 });
             }
         }
@@ -2691,51 +3322,60 @@
 
         function initSnowfall(weather = adventureState.weather) {
             const container = document.getElementById('snowfall');
+            if (!container) return;
             // 清除旧雪花
             container.innerHTML = '';
             snowflakes = [];
 
             const effect = WEATHER_EFFECTS[weather] || WEATHER_EFFECTS['小雪'];
-            if (effect.count === 0) return; // 晴朗天气无雪花
+            // 节日/节气彩蛋天气效果（优先于普通天气）
+            const fest = getActiveFestival();
+            const festFx = fest ? FESTIVAL_EFFECTS[fest.id] : null;
+            const fx = festFx ? { ...effect, ...festFx } : effect;
+            if (!(fx.count > 0)) return; // 晴朗天气无雪花
 
-            const flakes = ['❄', '❅', '❆', '✦', '•', '·'];
-            if (effect.hail) {
+            const flakes = fx.glyphs ? fx.glyphs.slice() : ['❄', '❅', '❆', '✦', '•', '·'];
+            if (fx.hail) {
                 flakes.length = 0;
                 flakes.push('•', '·', '⬤');
             }
-            if (effect.rain) {
+            if (fx.rain) {
                 flakes.length = 0;
                 flakes.push('|', '│');
             }
 
-            for (let i = 0; i < effect.count; i++) {
+            for (let i = 0; i < fx.count; i++) {
                 const span = document.createElement('span');
                 span.className = 'snowflake';
                 span.textContent = flakes[Math.floor(Math.random() * flakes.length)];
 
                 // 随机大小
-                const size = effect.minSize + Math.random() * (effect.maxSize - effect.minSize);
+                const size = fx.minSize + Math.random() * (fx.maxSize - fx.minSize);
                 span.style.fontSize = size + 'rem';
                 // 随机下落速度
-                const duration = effect.minDur + Math.random() * (effect.maxDur - effect.minDur);
+                const duration = fx.minDur + Math.random() * (fx.maxDur - fx.minDur);
                 span.style.animationDuration = duration + 's';
                 // 随机透明度
-                span.style.opacity = effect.opacity * (0.5 + Math.random() * 0.5);
+                span.style.opacity = fx.opacity * (0.5 + Math.random() * 0.5);
                 // 初始位置
                 span.style.left = Math.random() * 100 + '%';
                 span.style.animationDelay = Math.random() * 10 + 's';
 
                 // 特殊效果
-                if (effect.wind) {
+                if (fx.wind) {
                     span.style.animationName = 'fallWind'; // 需要定义倾斜动画
-                } else if (effect.sparkle) {
+                } else if (fx.sparkle) {
                     span.style.animationName = 'fallSparkle'; // 闪烁
                 } else {
                     span.style.animationName = 'fall';
                 }
 
-                // 极光颜色
-                if (effect.aurora) {
+                // 节日彩蛋颜色
+                if (fx.colors && fx.colors.length) {
+                    span.style.color = randChoice(fx.colors);
+                    span.style.textShadow = '0 0 6px currentColor';
+                } else if (fx.aurora) {
+                    // 极光颜色
                     const colors = ['#a0f0c0', '#80c0ff', '#c0a0ff', '#f0c0e0'];
                     span.style.color = colors[Math.floor(Math.random() * colors.length)];
                     span.style.textShadow = '0 0 4px #fff, 0 0 10px currentColor';
@@ -2773,6 +3413,7 @@
 
         function startTickers() {
             setInterval(updateTravelerBar, TICK_INTERVAL_MS);
+            // 每 60 秒：刷新冒险、尝试使用背包物品、持久化脏数据
             setInterval(() => {
                 const nowSec = Date.now() / 1000;
                 if (adventureState.updatedAt && nowSec - adventureState.updatedAt >= ADVENTURE_REFRESH_SEC) {
@@ -2780,10 +3421,12 @@
                 }
                 autoUseBackpackItem();
                 updateTravelerState(nowSec);
+                checkFestivalDayChange();
                 if (isDirty) {
                     forceSaveAll();
                 }
-            }, 30000);
+            }, 60000);
+            // 页面在后台时，title 里的倒计时交给番茄钟自己维护
         }
         // ==================== 番茄钟掉落辅助函数 ====================
         // --- 普 通 掉 落 ---
@@ -2807,17 +3450,20 @@
         }
 
         function init() {
+            migrateSaveData();
             updateTravelerState(Date.now() / 1000);
             forceSaveAll();
-            initSnowfall(adventureState.weather); // 改为带参数
+            // 恢复上次使用的主题（未解锁则回落到经典）
+            applyTheme(unlockedThemes.includes(currentTheme) ? currentTheme : 'classic');
+            initFestival();                     // 节日/节气彩蛋：横幅、主题、飘落特效
+            initSnowfall(adventureState.weather);
             initTabs();
-            initAnserChat();
-                // 主题切换按钮
+            // 主题切换按钮
             const themeBtn = document.getElementById('themeToggleBtn');
             if (themeBtn) {
                 themeBtn.addEventListener('click', cycleTheme);
             }
-                // 梦境按钮绑定
+            // 梦境按钮绑定
             const sleepBtn = document.getElementById('dreamBtnSleep');
             if (sleepBtn) sleepBtn.addEventListener('click', handleDreamSleep);
             const wakeBtn = document.getElementById('dreamBtnWake');
@@ -2838,146 +3484,6 @@
             updateTravelerState(Date.now() / 1000);
             forceSaveAll();
         });
-        // ==================== 安瑟小猫聊天 ====================
-        const ANSER_API_URL = 'https://umlla.qzz.io/chat'; // 替换
-        const ANSER_TOKEN   = 'anser-cat-secret-2062';       // 替换
-
-        let chatMinimized = true;
-        // 获取或创建持久用户 ID（存于 localStorage）
-        function getUserId() {
-            let userId = localStorage.getItem('anser_user_id');
-            if (!userId) {
-                userId = 'user-' + Math.random().toString(36).substring(2, 10);
-                localStorage.setItem('anser_user_id', userId);
-            }
-            return userId;
-        }
-
-        function initAnserChat() {
-            const chatContainer = document.getElementById('anser-chat');
-            const chatMessages   = document.getElementById('anser-chat-messages');
-            const chatInput      = document.getElementById('anser-chat-input');
-            const sendBtn        = document.getElementById('anser-chat-send');
-            const toggleBtn      = document.getElementById('anser-chat-toggle');
-            const floatBtn       = document.getElementById('anser-chat-float');
-            const header         = document.getElementById('anser-chat-header');
-
-            function setMinimized(min) {
-                chatMinimized = min;
-                if (min) {
-                    chatContainer.classList.add('anser-chat-minimized');
-                    floatBtn.style.display = 'flex';   // 显示猫爪
-                } else {
-                    chatContainer.classList.remove('anser-chat-minimized');
-                    floatBtn.style.display = 'none';   // 隐藏猫爪
-                }
-            }
-
-            toggleBtn.addEventListener('click', () => setMinimized(!chatMinimized));
-            floatBtn.addEventListener('click', () => setMinimized(false));
-            header.addEventListener('click', (e) => {
-                if (e.target === header || e.target.tagName === 'SPAN') setMinimized(!chatMinimized);
-            });
-
-            function addMessage(type, text) {
-                const msgDiv = document.createElement('div');
-                msgDiv.className = `anser-msg ${type}`;
-                if (type === 'bot') {
-                    msgDiv.innerHTML = `<span class="cat-icon">🐱</span><span>${text}</span>`;
-                } else {
-                    msgDiv.textContent = text;
-                }
-                chatMessages.appendChild(msgDiv);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }
-
-            // 对输入内容做转义，避免注入 HTML
-function escapeChatHtml(str) {
-    return String(str).replace(/[&<>"']/g, (c) => ({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[c]));
-}
-
-            // 获取当前游戏上下文，让安瑟感知天气、帐篷和旅行者状态
-            function getGameContext() {
-                const t = travelerState;
-                const w = adventureState.weather || '晴朗';
-                const wInfo = WEATHER_RATES[w] || {};
-                const tentLvl = t.tentLevel || 0;
-                const tentName = tentLvl > 0 ? TENT_DISPLAY_NAMES[tentLvl] : '无帐篷';
-                const tentLog = tentLvl > 0 ? TENT_LEVELS[tentLvl - 1].log : '';
-                const statusParts = [];
-                if (t.temperature <= -20) statusParts.push('快冻僵了');
-                else if (t.temperature <= -10) statusParts.push('冷得发抖');
-                else if (t.temperature >= 0) statusParts.push('还挺暖和');
-                if (t.health <= 15) statusParts.push('生命垂危');
-                else if (t.health <= 40) statusParts.push('浑身难受');
-                if (t.hunger <= 15) statusParts.push('饿得头晕');
-                else if (t.hunger <= 40) statusParts.push('肚子在叫');
-                if (t.mood <= 15) statusParts.push('情绪低落');
-                else if (t.mood >= 70) statusParts.push('心情不错');
-                const statusLine = statusParts.length ? '，' + statusParts.join('，') : '，状态一般';
-                const sceneDesc = wInfo.scene || '';
-                // 安瑟派发任务线索
-                const ctxA = travelerState.anserCtx;
-                let questLine = '';
-                if (ctxA.pending.length) {
-                    const titles = ctxA.pending.map(q => `「${q.title}」：${q.desc}`).join('；');
-                    questLine = `。你已接下 ${ctxA.pending.length} 个差事——${titles}。`;
-                } else {
-                    questLine = '。你可以主动对安瑟说“接任务”来领取差事，完成后旅行者会得到奖励。';
-                }
-                return `你是住在雪原冒险网页里的一只小猫助手，偶尔会作为 NPC 给用户派发帮助旅行者的差事${questLine}。当前${w}，${sceneDesc}帐篷：${tentName}。${tentLog}旅行者状态——温度：${Math.round(t.temperature)}°C，健康：${Math.round(t.health)}，饱腹：${Math.round(t.hunger)}，心情：${Math.round(t.mood)}${statusLine}。旅行者最近3条动态：${(t.log || []).slice(-3).map(l => '· ' + l).join('\n') || '（暂无动态）'}。请以小猫安瑟的语气喵喵地回答。`;
-            }
-
-            async function sendMessage() {
-                const text = chatInput.value.trim();
-                if (!text) return;
-
-                addMessage('user', escapeChatHtml(text));
-                chatInput.value = '';
-
-                // 安瑟 NPC：接任务 / 查看当前任务（本地处理，不发请求）
-                const qq = text.replace(/[，。！？,.!?""''\s]/g, '').toLowerCase();
-                // 小猫的统一回复包装（带猫头图标 + 转义）
-                const catSay = (msg) => addMessage('bot', `<span class="cat-icon">🐱</span>${escapeChatHtml(msg)}`);
-                if (qq.includes('接任务') || qq.includes('接差事') || qq.includes('接活')) {
-                    const res = anserAcceptTask();
-                    catSay(res.ok
-                        ? `喵，正好有差事交给你——「${res.quest.title}」：${res.quest.desc}。办成之后旅行者会收到奖励哦。今天已接 ${res.acceptCount}/${ANSER_DAILY_LIMIT} 次，手头还有 ${res.pendingCount}/${ANSER_MAX_PENDING} 个差事在办。`
-                        : res.msg);
-                    return;
-                }
-                if (qq.includes('查看任务') || qq.includes('已接任务') || qq.includes('我的任务') || qq.includes('任务列表') || qq === '任务' || qq === '查任务') {
-                    catSay(anserListTasks());
-                    return;
-                }
-
-                try {
-                    const response = await fetch(ANSER_API_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            token: ANSER_TOKEN,
-                            message: text,
-                            context: getGameContext()
-                        })
-                    });
-                    const data = await response.json();
-                    const reply = (data.reply || '喵…本喵的爪子卡住了…');
-                    addMessage('bot', `<span class="cat-icon">🐱</span>${escapeChatHtml(reply)}`);
-                } catch (err) {
-                    addMessage('bot', `<span class="cat-icon">🐱</span>喵…信号不好：${escapeChatHtml(err.message)}`);
-                }
-            }
-
-            sendBtn.addEventListener('click', sendMessage);
-            chatInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') sendMessage();
-            });
-
-            setMinimized(true);
-        }
     })();
 </script>
 <!-- ==================== 濒死梦境覆盖层 ==================== -->
@@ -3002,28 +3508,5 @@ function escapeChatHtml(str) {
         </div>
     </div>
 </div>
-<!-- 安瑟小猫聊天组件 -->
-<div id="anser-chat" class="anser-chat anser-chat-minimized">
-    <div class="anser-chat-header" id="anser-chat-header">
-        <div class="anser-cat-avatar">🐱</div>
-        <span>小猫安瑟</span>
-        <button id="anser-chat-toggle" class="anser-chat-toggle-btn">─</button>
-    </div>
-    <div class="anser-chat-body">
-        <div class="anser-chat-messages" id="anser-chat-messages">
-            <div class="anser-msg bot">
-                <span class="cat-icon">🐱</span>
-                <span>喵～被你发现啦！雪原这么大，你想跟安瑟聊点什么？（小猫知道旅行者的最新近况，说“接任务”还能领一份帮旅行者的差事哦）</span>
-            </div>
-        </div>
-        <div class="anser-chat-input-row">
-            <input type="text" id="anser-chat-input" placeholder="跟小猫说点什么..." autocomplete="off" />
-            <button id="anser-chat-send" class="anser-chat-send-btn">→</button>
-        </div>
-    </div>
-</div>
-
-<!-- 猫爪悬浮按钮（最小化时显示） -->
-<button id="anser-chat-float" class="anser-chat-float-btn">🐾</button>
 </body>
 </html>
