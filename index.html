@@ -513,6 +513,7 @@
         .camp-toggle:hover { color: #fff; border-color: var(--accent); }
         .camp-card.pitched .camp-toggle { color: var(--gold); border-color: rgba(240,192,64,.55); background: rgba(240,192,64,.12); }
         .camp-scene { margin-top: 10px; font-size: .82rem; line-height: 1.85; color: var(--text); font-style: italic; }
+        .camp-bag { margin-top: 8px; font-size: .74rem; color: var(--text2); line-height: 1.7; }
         .camp-danger { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: .76rem; line-height: 1.7; color: #f0b0a0; background: rgba(224,85,85,.1); border: 1px dashed rgba(224,85,85,.45); }
         .camp-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
         .camp-actions .btn { font-size: .76rem; padding: 6px 13px; }
@@ -2522,8 +2523,15 @@
                 if (idx === -1) {
                     const all = (travelerState.backpack || []).map(b => b[0]);
                     const foods = all.filter(isFoodItem);
-                    if (!all.length) return { ok: false, msg: '🍖 背包是空的，得先出去找点吃的。' };
-                    if (!foods.length) return { ok: false, msg: '🍖 背包里没有食物（现有：' + all.join('、') + '）。' };
+                    // 我的背包（用户收藏）里有没有食物？有的话提示先赠送给他
+                    const myFoods = (userData.cards || []).filter(c => numOr(c[2], 0) > 0 && isFoodItem(c[0])).map(c => c[0]);
+                    if (!all.length && myFoods.length) {
+                        return { ok: false, msg: '🍖 旅行者的行囊里没有吃的。先在「背包」页把「' + myFoods[0] + '」赠送给他。' };
+                    }
+                    if (!all.length) return { ok: false, msg: '🍖 旅行者的行囊是空的，得先出去找点吃的。' };
+                    if (!foods.length) {
+                        return { ok: false, msg: '🍖 他行囊里只有：' + all.join('、') + '，没有能吃的' + (myFoods.length ? '。你的背包里有「' + myFoods[0] + '」，赠送给他就行。' : '。') };
+                    }
                     return { ok: false, msg: '🍖 背包里有食物但取不出来，请刷新页面再试。' };
                 }
                 const name = travelerState.backpack[idx][0];
@@ -3784,6 +3792,7 @@
                         <button class="camp-toggle" id="campToggle">${pitched ? '收起营地' : '⛺ 扎寨'}</button>
                     </div>
                     <div class="camp-scene">${escHtml(scene.replace(/\s*背包里没有能吃的东西了[^<]*/g, ''))}</div>
+                    ${pitched ? `<div class="camp-bag">🎒 他的行囊：${(travelerState.backpack || []).length ? (travelerState.backpack || []).map(b => escHtml(b[0])).join('、') : '空的'}</div>` : ''}
                     ${danger.length ? `<div class="camp-danger">⚠️ 旅行者现在状态危险，扎寨的休息帮不上忙——先解决${danger.map(d => d === 'hunger' ? '饿' : d === 'health' ? '伤' : '冷').join('、')}的问题。</div>` : ''}
                     ${pitched ? `<div class="camp-actions">${['fire', 'water', 'roast', 'rest', 'sleep'].map(btn).join('')}</div>` : ''}
                     ${pitched && fireText ? `<div class="camp-fire">${fireText}</div>` : ''}
