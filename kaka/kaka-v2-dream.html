@@ -3626,8 +3626,8 @@
             entries.forEach(e => { (days[e.date] = days[e.date] || []).push(e); });
             const dates = Object.keys(days).sort().reverse();
             const activeDate = journalDate && days[journalDate] ? journalDate : dates[0];
-            // 同一天里最新的排在最上面
-            const allPage = (days[activeDate] || []).slice().reverse();
+            // entries 已按"最新在前"排好序，这里保持原顺序（不要再 reverse）
+            const allPage = days[activeDate] || [];
             const page = allPage.slice(0, LOG_PAGE);
             const tabs = dates.map(d => {
                 const d2 = new Date(localDateToMs(d));
@@ -3677,6 +3677,12 @@
                 const id = userData.festivalDrops[date];
                 const f = FESTIVALS.find(x => x.id === id);
                 if (f) push(date, '', `${f.icon} ${f.name}那天，带回了「${f.item}」`, 'festival');
+            });
+            // 日期新的在前；同一天里时间晚的在前；时间相同按写入先后倒序
+            out.sort((a, b) => {
+                if (a.date !== b.date) return b.date.localeCompare(a.date);
+                if (a.time !== b.time) return (b.time || '').localeCompare(a.time || '');
+                return b._seq - a._seq;
             });
             return out;
         }
