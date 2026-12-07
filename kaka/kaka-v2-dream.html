@@ -438,16 +438,18 @@
         .ach-item.locked .ach-name { color: #64748b; }
 
         /* ===== 设置页 ===== */
-        .setting-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--glass-border); }
+        .setting-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; }
         .setting-row:last-of-type { border-bottom: none; }
-        .setting-text { flex: 1; min-width: 0; }
+        .setting-text { flex: 1 1 160px; min-width: 0; }
+        .setting-text .setting-desc { word-break: break-word; }
         .setting-name { font-size: .92rem; color: var(--text); font-weight: 600; }
         .setting-desc { font-size: .74rem; color: var(--text2); margin-top: 3px; line-height: 1.6; }
         .switch { position: relative; width: 48px; height: 26px; border-radius: 999px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.08); cursor: pointer; transition: background .25s, border-color .25s; flex-shrink: 0; }
         .switch span { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #94a3b8; transition: transform .25s, background .25s; }
         .switch.on { background: rgba(94,176,229,.35); border-color: var(--accent); }
         .switch.on span { transform: translateX(22px); background: #fff; }
-        .density-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+        .density-steps { display: flex; gap: 6px; flex-wrap: wrap; flex: 0 0 auto; justify-content: flex-end; }
+        .density-step { flex: 0 0 auto; min-width: 52px; text-align: center; }
         .density-step.active { background: rgba(240,192,64,.18); border-color: rgba(240,192,64,.6); color: var(--gold); }
         .density-step:disabled { opacity: .4; cursor: not-allowed; }
         .setting-preview { margin-top: 10px; font-size: .74rem; color: var(--text2); }
@@ -548,8 +550,9 @@
             .traveler-bar { width: 100%; justify-content: space-around; padding: 10px 8px; }
             .traveler-bar .stat { font-size: 0.8rem; }
             .stat-bar-wrap { width: 40px; }
-            .tab-nav { flex-direction: row; flex-wrap: wrap; width: 100%; gap: 6px; }
-            .tab-btn { width: auto; flex: 1 0 auto; padding: 10px 8px; font-size: 0.8rem; text-align: center; }
+            .tab-nav { flex-direction: row; flex-wrap: wrap; width: 100%; gap: 6px; padding-right: 0; }
+            .theme-toggle-btn { width: 36px; height: 36px; top: 10px; right: 10px; font-size: 1.1rem; opacity: .85; }
+            .tab-btn { width: auto; flex: 1 1 calc(33.33% - 6px); min-width: 0; padding: 9px 4px; font-size: 0.76rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .panel-area { height: calc(100vh - 300px); min-height: 400px; width: 100%; }
             .panel { padding: 14px 12px; }
             .input-row { flex-direction: column; gap: 8px; }
@@ -565,6 +568,20 @@
             .tomato-actions .btn { flex: 1 1 auto; }
             .tomato-task-input { width: 100%; }
             .adventure-meta { flex-direction: column; align-items: flex-start; gap: 6px; }
+            /* 设置页：窄屏改为纵向，避免文字被挤成竖排 */
+            .setting-row { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 0; }
+            .setting-row .switch { align-self: flex-end; }
+            .setting-text { flex: none; width: 100%; }
+            .setting-name { font-size: .88rem; }
+            .setting-desc { font-size: .72rem; line-height: 1.7; }
+            .density-steps { justify-content: flex-start; }
+            .density-step { flex: 1 1 60px; min-width: 0; }
+            .cloud-field { flex-direction: column; align-items: stretch; gap: 4px; }
+            .cloud-field label { flex: none; }
+            .cloud-actions .btn { flex: 1 1 auto; }
+            .ach-grid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+            .camp-actions .btn { flex: 1 1 auto; }
+            .tomato-actions .btn { font-size: .72rem; padding: 5px 8px; }
             .glass,
             .traveler-bar,
             .panel-area,
@@ -796,6 +813,7 @@
             right: 20px;
             width: 44px;
             height: 44px;
+            z-index: 60;
             border-radius: 50%;
             background: var(--panel);
             border: 1px solid var(--border);
@@ -4106,6 +4124,7 @@
                 document.getElementById('importFileSettings')?.addEventListener('change', function (e) {
                     if (e.target.files && e.target.files.length > 0) { importSave(e.target.files[0]); e.target.value = ''; }
                 });
+
             }
             if (tabName === 'camp') {
                 document.getElementById('campToggle')?.addEventListener('click', (e) => { e.stopPropagation(); setCampOpen(!campOpen); });
