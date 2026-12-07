@@ -2437,8 +2437,8 @@
             { name: '裂谷石缝', desc: '两道岩壁之间的石缝刚好挡风，旅行者把自己塞进去，像一封被折起来的信。' }
         ];
 
+        // 落脚点：没扎寨时按天数换地方；扎寨时固定在当天的落脚点
         function getCampSpot() {
-            const lv = numOr(travelerState.tentLevel, 0);
             const streak = calcStats().streak;
             return CAMP_SPOTS[Math.min(CAMP_SPOTS.length - 1, Math.floor(streak / 2))];
         }
@@ -2520,8 +2520,11 @@
                 if (!hasCampfire()) return { ok: false, msg: '还没有火。先把火升起来，才烤得熟东西。' };
                 const idx = travelerState.backpack.findIndex(b => isFoodItem(b[0]));
                 if (idx === -1) {
-                    const names = travelerState.backpack.map(b => b[0]).join('、');
-                    return { ok: false, msg: '背包里没有能吃的东西了' + (names ? '（现在只有：' + names + '）' : '，得先出去找点吃的。') };
+                    const all = (travelerState.backpack || []).map(b => b[0]);
+                    const foods = all.filter(isFoodItem);
+                    if (!all.length) return { ok: false, msg: '🍖 背包是空的，得先出去找点吃的。' };
+                    if (!foods.length) return { ok: false, msg: '🍖 背包里没有食物（现有：' + all.join('、') + '）。' };
+                    return { ok: false, msg: '🍖 背包里有食物但取不出来，请刷新页面再试。' };
                 }
                 const name = travelerState.backpack[idx][0];
                 const fx = { hunger: campGain('hunger', 6), mood: campGain('mood', 5) };
@@ -3780,7 +3783,7 @@
                         </div>
                         <button class="camp-toggle" id="campToggle">${pitched ? '收起营地' : '⛺ 扎寨'}</button>
                     </div>
-                    <div class="camp-scene">${escHtml(scene)}</div>
+                    <div class="camp-scene">${escHtml(scene.replace(/\s*背包里没有能吃的东西了[^<]*/g, ''))}</div>
                     ${danger.length ? `<div class="camp-danger">⚠️ 旅行者现在状态危险，扎寨的休息帮不上忙——先解决${danger.map(d => d === 'hunger' ? '饿' : d === 'health' ? '伤' : '冷').join('、')}的问题。</div>` : ''}
                     ${pitched ? `<div class="camp-actions">${['fire', 'water', 'roast', 'rest', 'sleep'].map(btn).join('')}</div>` : ''}
                     ${pitched && fireText ? `<div class="camp-fire">${fireText}</div>` : ''}
