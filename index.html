@@ -1286,8 +1286,18 @@
         const LOG_KEEP = 60;
         const LOG_PAGE = 20;
 
+        // 给日志条目补上日期前缀（老存档只有 HH:MM，无法区分跨天）
+        function stampLogEntry(entry) {
+            const t = String(entry == null ? '' : entry);
+            if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s/.test(t)) return t;      // 已带日期
+            const m = /^(\d{2}:\d{2})\s+([\s\S]*)$/.exec(t);
+            const today = getToday();
+            if (m) return `${today} ${m[1]} ${m[2]}`;
+            return `${today} --:-- ${t}`;
+        }
+
         function pushTravelerLog(entry) {
-            travelerState.log.push(entry);
+            travelerState.log.push(stampLogEntry(entry));
             if (travelerState.log.length > LOG_KEEP) travelerState.log = travelerState.log.slice(-LOG_KEEP);
         }
 
@@ -1990,6 +2000,7 @@
             if (travelerState.campFires === undefined) travelerState.campFires = 0;
             if (!travelerState.achievements || typeof travelerState.achievements !== 'object') travelerState.achievements = {};
             if (!travelerState.log) travelerState.log = [];
+            if (Array.isArray(travelerState.log)) travelerState.log = travelerState.log.map(stampLogEntry);
 
             // userData 补全
             if (!userData.weeklyEggClaimed && userData.weeklyEggClaimed !== null) userData.weeklyEggClaimed = null;
@@ -2317,8 +2328,9 @@
             } else {
                 // 普通事件：记录事件摘要 + 数值变化（原先只记数值，日志里看不出发生了什么）
                 const effectStr = formatEffects(eventObj.effects);
-                const brief = eventObj.text.length > 16 ? eventObj.text.slice(0, 16) + '…' : eventObj.text;
-                pushTravelerLog(`${timeStr} ${brief}${effectStr ? ' ' + effectStr : ''}`);
+                // 写完整事件摘要（不要只写"事件："），让人看得出发生了什么
+                const brief = eventObj.text.length > 28 ? eventObj.text.slice(0, 28) + '…' : eventObj.text;
+                pushTravelerLog(`${timeStr} 🚶 ${brief}${effectStr ? '（' + effectStr + '）' : ''}`);
             }
 
             // 在线拾荒：旅行者独自前行时有概率捡到劣质求生品（危机时概率更高）
@@ -3685,11 +3697,14 @@
             // entries 已按"最新在前"排好序，这里保持原顺序（不要再 reverse）
             const allPage = days[activeDate] || [];
             const page = allPage.slice(0, LOG_PAGE);
+            const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
             const tabs = dates.map(d => {
                 const d2 = new Date(localDateToMs(d));
-                const label = `${d2.getMonth() + 1}月${d2.getDate()}日`;
-                return `<button class="book-tab ${d === activeDate ? 'active' : ''}" data-date="${d}">${label}<span>${days[d].length}</span></button>`;
+                const label = `${d2.getMonth() + 1}/${d2.getDate()} 周${WEEK[d2.getUTCDay()]}`;
+                return `<button class="book-tab ${d === activeDate ? 'active' : ''}" data-date="${d}" title="${d}">${label}<span>${days[d].length}</span></button>`;
             }).join('');
+            const activeD = new Date(localDateToMs(activeDate));
+            const headLabel = activeDate + ' · 周' + WEEK[activeD.getUTCDay()];
             const lines = page.map(e => `
                 <div class="book-line ${e.kind}">
                     <div class="book-time">${escHtml(e.time)}</div>
@@ -3699,7 +3714,7 @@
             <div class="book">
                 <div class="book-tabs">${tabs}</div>
                 <div class="book-page">
-                    <div class="book-page-head">${activeDate}</div>
+                    <div class="book-page-head">${headLabel}</div>
                     <div class="book-lines">${lines}</div>
                     <div class="book-spine"></div>
                 </div>
@@ -3715,11 +3730,14 @@
                 if (!date) return;
                 out.push({ date, time: time || '', text, kind: kind || 'log', _ts: numOr(ts, 0), _seq: seq++ });
             };
-            // 旅行者日志：条目形如 "16:05 内容"
+            // 旅行者日志：新格式 "2026-12-07 16:05 内容"，老格式 "16:05 内容"（视为今天）
             (travelerState.log || []).forEach(line => {
-                const m = /^(\d{2}:\d{2})\s+([\s\S]*)$/.exec(String(line));
-                if (m) push(getToday(), m[1], m[2], 'log');
-                else push(getToday(), '', String(line), 'log');
+                const raw = String(line);
+                let m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})\s+([\s\S]*)$/.exec(raw);
+                if (m) { push(m[1], m[2], m[3], 'log'); return; }
+                m = /^(\d{2}:\d{2})\s+([\s\S]*)$/.exec(raw);
+                if (m) { push(getToday(), m[1], m[2], 'log'); return; }
+                push(getToday(), '', raw, 'log');
             });
             // 打卡记录
             Object.keys(userData.checkins || {}).forEach(date => {
