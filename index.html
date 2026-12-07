@@ -2054,6 +2054,14 @@
         function getTravelerUseText(name) { const i = getItemByName(name); return i ? i[3] : null; }
         function getItemEffect(name) { const i = getItemByName(name); return i ? i[5] : null; }
         function getItemCategory(name) { const i = getItemByName(name); return i ? i[4] : null; }
+        // 判断是不是食物：先看物品池分类，池里找不到时按名称关键词兜底
+        const FOOD_KEYWORDS = ['饼', '干', '肉', '汤', '浆果', '莓', '奶酪', '鱼', '燕麦', '糖', '蘑菇', '蛋', '团', '饺', '粽', '月饼', '冰沙', '沙', '脆片', '条', '块', '粥', '饭', '盐', '草根', '苔藓', '树皮', '羽梗'];
+        function isFoodItem(name) {
+            const n = String(name || '');
+            const cat = getItemCategory(n);
+            if (cat) return cat === 'food';
+            return FOOD_KEYWORDS.some(k => n.indexOf(k) >= 0);
+        }
         function getCardRarity(name) {
             for (const [r, pool] of Object.entries(CARD_POOL)) for (const item of pool) if (item[0] === name) return r;
             for (const [r, pool] of Object.entries(DROP_POOL)) for (const item of pool) if (item[0] === name) return r;
@@ -2067,12 +2075,6 @@
             if (effect.durability !== undefined) return effect.onUse || {};
             const out = {};
             ['health', 'hunger', 'mood', 'temp'].forEach(k => { if (effect[k] !== undefined) out[k] = effect[k]; });
-            // 同一天内：时间晚的在上；时间相同按写入先后倒序（最后一条永远在最上面）
-            out.sort((a, b) => {
-                if (a.date !== b.date) return b.date.localeCompare(a.date);
-                if (a.time !== b.time) return (b.time || '').localeCompare(a.time || '');
-                return b._seq - a._seq;
-            });
             return out;
         }
 
@@ -2516,8 +2518,11 @@
             }},
             roast: { label: '🍖 烤点东西吃', cooldown: 120, fn: () => {
                 if (!hasCampfire()) return { ok: false, msg: '还没有火。先把火升起来，才烤得熟东西。' };
-                const idx = travelerState.backpack.findIndex(b => getItemCategory(b[0]) === 'food');
-                if (idx === -1) return { ok: false, msg: '背包里没有能吃的东西了，得先出去找点吃的。' };
+                const idx = travelerState.backpack.findIndex(b => isFoodItem(b[0]));
+                if (idx === -1) {
+                    const names = travelerState.backpack.map(b => b[0]).join('、');
+                    return { ok: false, msg: '背包里没有能吃的东西了' + (names ? '（现在只有：' + names + '）' : '，得先出去找点吃的。') };
+                }
                 const name = travelerState.backpack[idx][0];
                 const fx = { hunger: campGain('hunger', 6), mood: campGain('mood', 5) };
                 if (!fx.hunger && !fx.mood) {
