@@ -1533,8 +1533,6 @@
             if (!unlockedThemes.includes(theme)) {
                 unlockedThemes.push(theme);
                 saveUnlockedThemes();
-                if (!userData.themeUnlockDay || typeof userData.themeUnlockDay !== 'object') userData.themeUnlockDay = {};
-                userData.themeUnlockDay[theme] = getToday();
                 showToast('🔓 新主题已解锁：' + THEME_NAMES[theme], 3000);
             }
         }
@@ -1882,7 +1880,6 @@
             const item = FESTIVAL_ITEMS[fest.item];
             if (!item) return null;
             if (!userData.festivalDrops || typeof userData.festivalDrops !== 'object') userData.festivalDrops = {};
-            if (!userData.themeUnlockDay || typeof userData.themeUnlockDay !== 'object') userData.themeUnlockDay = {};
             userData.festivalDrops[today] = fest.id;
             addUserItem(fest.item, item[0], 1);
             unlockTheme(fest.theme);
@@ -3632,7 +3629,6 @@
             // 同一天里最新的排在最上面
             const allPage = (days[activeDate] || []).slice().reverse();
             const page = allPage.slice(0, LOG_PAGE);
-            const hidden = Math.max(0, allPage.length - page.length);
             const tabs = dates.map(d => {
                 const d2 = new Date(localDateToMs(d));
                 const label = `${d2.getMonth() + 1}月${d2.getDate()}日`;
@@ -3647,9 +3643,8 @@
             <div class="book">
                 <div class="book-tabs">${tabs}</div>
                 <div class="book-page">
-                    <div class="book-page-head">${activeDate}${allPage.length > LOG_PAGE ? `<span class="book-count">显示最近 ${LOG_PAGE} 条 / 共 ${allPage.length} 条</span>` : ''}</div>
+                    <div class="book-page-head">${activeDate}</div>
                     <div class="book-lines">${lines}</div>
-                    ${hidden ? `<div class="book-more">还有 ${hidden} 条更早的记录，换一天的书签看看</div>` : ''}
                     <div class="book-spine"></div>
                 </div>
             </div>`;
@@ -3713,7 +3708,7 @@
             let logHtml = '';
             if (Array.isArray(t.log) && t.log.length) {
                 const logShown = t.log.slice(-5).reverse();
-                logHtml = `<div style="margin-top:10px;"><span style="font-size:0.8rem;color:var(--text2);">📜 旅行者日志（最新在上，共 ${t.log.length} 条，显示最近 ${logShown.length} 条）：</span><ul class="checkin-list">`;
+                logHtml = `<div style="margin-top:10px;"><span style="font-size:0.8rem;color:var(--text2);">📜 旅行者日志：</span><ul class="checkin-list">`;
                 for (const entry of logShown) logHtml += `<li style="font-size:0.75rem;color:var(--text2);">${escHtml(entry)}</li>`;
                 logHtml += '</ul></div>';
             }
@@ -3766,7 +3761,7 @@
                     </div>
                 </div>`;
             }
-            return `<div class="panel"><h3>🎒 我的背包</h3><p class="hint-text" style="margin-bottom:6px;">共 <b>${cards.length}</b> 种物品 · 点击「查看」阅读你与它的故事</p><div class="card-grid">${gridHtml}</div></div>`;
+            return `<div class="panel"><h3>🎒 我的背包</h3><p class="hint-text" style="margin-bottom:6px;">共 <b>${cards.length}</b> 种物品</p><div class="card-grid">${gridHtml}</div></div>`;
         }
 
         // ==================== 成就系统 ====================
@@ -3946,13 +3941,6 @@
             ${sections}`;
         }
 
-        // 当天节日主题是不是"今天刚解锁的"（用于提示节日限定解锁）
-        function isNewThemeToday() {
-            const fest = getActiveFestival();
-            if (!fest) return false;
-            return userData.themeUnlockDay && userData.themeUnlockDay[fest.theme] === getToday();
-        }
-
         function renderStatsPanel() {
             const stats = calcStats();
             let tasksHtml = '';
@@ -3977,13 +3965,12 @@
                 <p style="font-size:0.9rem;margin-bottom:4px;">
                     📅 总打卡天数：<b>${stats.total}</b> 天 | 🔥 连续打卡：<b>${stats.streak}</b> 天 | ⏱ 今日专注：<b>${todayDur}</b> 分钟
                 </p>
-                <p class="hint-text" style="margin-bottom:8px;">🎒 背包物品：<b>${userData.cards.filter(c => numOr(c[2], 0) > 0).length}</b> 种 · 旅行者行囊：<b>${(travelerState.backpack || []).length}</b>/10</p>
+                <p class="hint-text" style="margin-bottom:8px;">🎒 背包：<b>${userData.cards.filter(c => numOr(c[2], 0) > 0).length}</b> 种 · 行囊：<b>${(travelerState.backpack || []).length}</b>/10</p>
                 ${tasksHtml}
                 ${stats.streak >= 7 ? '<p style="color:var(--gold);">🌟 连续一周打卡达成！雪原的精灵为你歌唱！</p>' : ''}
-                ${fest ? `<p style="color:var(--accent);font-size:0.82rem;">🎉 今日彩蛋「${fest.name}」：${fest.desc.split(' · ')[0]}${isNewThemeToday ? ' · 解锁了新主题「' + THEME_NAMES[fest.theme] + '」' : ''}</p>` : ''}
+                ${fest ? `<p style="color:var(--accent);font-size:0.82rem;">🎉 今日彩蛋「${fest.name}」：${fest.desc.split(' · ')[0]}</p>` : ''}
                 <hr class="panel-divider" style="margin:16px 0 12px;">
                 ${renderAchievementsSection()}
-                <p class="hint-text" style="margin-top:12px;">💾 存档导入导出已移到「⚙️ 设置」页。</p>
             </div>`;
         }
 
