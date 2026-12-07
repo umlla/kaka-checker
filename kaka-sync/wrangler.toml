@@ -1,0 +1,20 @@
+# 卡卡查克 · 云存档同步服务
+# 部署在 Cloudflare Workers，数据存在 Cloudflare D1 数据库里
+
+name = "kaka-sync"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# ===== 数据库绑定 =====
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kaka-checker"
+database_id = "0ab869c0-fee7-4473-bde9-a583ac409614"
+
+# ===== 可选：允许哪些网站访问 =====
+# 默认 "*" 表示任何网站都能调用（对个人存档够用）
+# 想更严格可以改成你的站点，例如：
+#   ALLOWED_ORIGIN = "https://umlla.github.io"
+[vars]
+ALLOWED_ORIGIN = "*"

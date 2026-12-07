@@ -415,6 +415,18 @@
         .drop-list li { padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.7rem; }
         .drop-rarity { display: inline-block; padding: 0 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); margin-right: 4px; color: var(--gold); }
 
+        /* ===== 云端存档 ===== */
+        .cloud-box { padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(94,176,229,.35); background: rgba(94,176,229,.06); }
+        .cloud-title { font-size: .92rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .cloud-tag { font-size: .66rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--text2); }
+        .cloud-tag.on { background: rgba(92,184,120,.18); color: #8ee0a4; }
+        .cloud-desc { font-size: .74rem; color: var(--text2); margin: 4px 0 10px; line-height: 1.6; }
+        .cloud-field { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .cloud-field label { flex: 0 0 64px; font-size: .76rem; color: var(--text2); }
+        .cloud-field input { flex: 1; min-width: 0; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,.2); color: var(--text); font-size: .82rem; outline: none; }
+        .cloud-field input:focus { border-color: var(--accent); }
+        .cloud-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+
         /* ===== 成就 ===== */
         .ach-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
         .ach-head h3 { margin: 0; }
@@ -1945,6 +1957,7 @@
 
 
         function forceSaveAll() {
+            if (typeof cloudScheduleAuto === 'function') cloudScheduleAuto();
             saveJSON(LS_KEYS.userData, userData);
             saveJSON(LS_KEYS.traveler, travelerState);
             saveJSON(LS_KEYS.adventure, adventureState);
@@ -3462,6 +3475,117 @@
             </div>`;
         }
 
+        // ==================== 云端存档（Cloudflare Worker + D1） ====================
+        const CLOUD_LS = { api: 'kaka_cloud_api', token: 'kaka_cloud_token', name: 'kaka_cloud_name', auto: 'kaka_cloud_auto', lastAt: 'kaka_cloud_last' };
+        const CLOUD_DEFAULT_API = ''; // 部署后把 Worker 地址填到设置页里即可
+
+        function cloudCfg() {
+            return {
+                api: (localStorage.getItem(CLOUD_LS.api) || CLOUD_DEFAULT_API || '').replace(/\/+$/, ''),
+                token: localStorage.getItem(CLOUD_LS.token) || '',
+                name: localStorage.getItem(CLOUD_LS.name) || '',
+                auto: localStorage.getItem(CLOUD_LS.auto) === '1',
+                lastAt: numOr(localStorage.getItem(CLOUD_LS.lastAt), 0)
+            };
+        }
+        function cloudSet(k, v) {
+            if (v === null || v === undefined || v === '') localStorage.removeItem(CLOUD_LS[k]);
+            else localStorage.setItem(CLOUD_LS[k], String(v));
+        }
+        function cloudLoggedIn() { const c = cloudCfg(); return !!(c.api && c.token); }
+
+        // 收集整个存档
+        function collectCloudSave() {
+            return {
+                v: 1,
+                savedAt: Date.now(),
+                userData: userData,
+                travelerState: travelerState,
+                adventureState: adventureState,
+                unlockedThemes: unlockedThemes,
+                theme: currentTheme,
+                displaySettings: displaySettings
+            };
+        }
+        // 应用云端存档
+        function applyCloudSave(d) {
+            if (!d || typeof d !== 'object') throw new Error('存档格式不对');
+            if (d.userData) userData = d.userData;
+            if (d.travelerState) travelerState = d.travelerState;
+            if (d.adventureState) adventureState = d.adventureState;
+            if (Array.isArray(d.unlockedThemes)) { unlockedThemes = d.unlockedThemes; saveUnlockedThemes(); }
+            if (d.theme && ALL_THEMES.includes(d.theme)) { currentTheme = d.theme; applyTheme(d.theme); }
+            if (d.displaySettings) { displaySettings = Object.assign({}, DEFAULT_SETTINGS, d.displaySettings); saveDisplaySettings(); }
+            migrateSaveData();
+            syncSavedSnapshot();
+            forceSaveAll();
+            campOpen = !!travelerState.campOpen;
+            applySnowSettings();
+            renderPanel('settings');
+            updateTravelerBar();
+        }
+
+        async function cloudFetch(path, opts) {
+            const c = cloudCfg();
+            if (!c.api) throw new Error('还没填接口地址');
+            const headers = { 'Content-Type': 'application/json' };
+            if (c.token) headers.Authorization = 'Bearer ' + c.token;
+            const res = await fetch(c.api + path, Object.assign({ headers }, opts || {}));
+            let j = null;
+            try { j = await res.json(); } catch (e) { j = {}; }
+            if (res.status === 401) {
+                cloudSet('token', null);
+                throw new Error(j.error || '登录已过期，请重新登录');
+            }
+            if (!res.ok && !j.conflict) throw new Error(j.error || ('请求失败 ' + res.status));
+            return j;
+        }
+
+        async function cloudRegister(name, password) {
+            const j = await cloudFetch('/register', { method: 'POST', body: JSON.stringify({ name, password }) });
+            if (!j.ok) throw new Error(j.error || '注册失败');
+            cloudSet('token', j.token); cloudSet('name', j.name);
+            showToast('☁️ 注册成功，已登录为「' + j.name + '」', 3000);
+        }
+        async function cloudLogin(name, password) {
+            const j = await cloudFetch('/login', { method: 'POST', body: JSON.stringify({ name, password }) });
+            if (!j.ok) throw new Error(j.error || '登录失败');
+            cloudSet('token', j.token); cloudSet('name', j.name);
+            showToast('☁️ 已登录为「' + j.name + '」', 2600);
+        }
+        function cloudLogout() {
+            cloudSet('token', null); cloudSet('name', null);
+            showToast('已退出云端账号');
+        }
+        async function cloudUpload(force) {
+            const j = await cloudFetch('/save', { method: 'POST', body: JSON.stringify({ data: collectCloudSave(), updated_at: Date.now(), force: !!force }) });
+            if (j.conflict) return { conflict: true, remoteAt: j.remote_updated_at };
+            cloudSet('lastAt', Date.now());
+            return { ok: true };
+        }
+        async function cloudDownload() {
+            const j = await cloudFetch('/load', { method: 'GET' });
+            if (!j.found) return { empty: true };
+            applyCloudSave(j.data);
+            cloudSet('lastAt', Date.now());
+            return { ok: true, at: j.updated_at };
+        }
+
+        // 自动同步：存档有变化后 20 秒内最多上传一次
+        let cloudAutoTimer = null;
+        function cloudScheduleAuto() {
+            const c = cloudCfg();
+            if (!c.auto || !cloudLoggedIn()) return;
+            if (cloudAutoTimer) return;
+            cloudAutoTimer = setTimeout(async () => {
+                cloudAutoTimer = null;
+                try {
+                    const r = await cloudUpload(false);
+                    if (r.conflict) console.warn('[cloud] 云端更新更晚，已跳过自动上传');
+                } catch (e) { console.warn('[cloud] 自动同步失败：' + e.message); }
+            }, 20000);
+        }
+
         // ==================== 设置页 ====================
         function renderSettingsPanel() {
             const on = !!displaySettings.snowfall;
@@ -3494,6 +3618,8 @@
                 </div>
 
                 <hr class="panel-divider" style="margin:18px 0;">
+                ${renderCloudSection()}
+                <hr class="panel-divider" style="margin:18px 0;">
                 <div class="setting-row">
                     <div class="setting-text">
                         <div class="setting-name">💾 存档</div>
@@ -3504,6 +3630,57 @@
                         <label class="btn btn-outline btn-sm" for="importFileSettings">📥 导入</label>
                         <input type="file" id="importFileSettings" accept=".json" style="display:none;">
                     </div>
+                </div>
+            </div>`;
+        }
+
+        function renderCloudSection() {
+            const c = cloudCfg();
+            const logged = cloudLoggedIn();
+            const last = c.lastAt ? new Date(c.lastAt).toLocaleString('zh-CN', { hour12: false }) : '从未同步';
+            const apiRow = `
+                <div class="cloud-field">
+                    <label>接口地址</label>
+                    <input type="text" id="cloudApi" placeholder="https://kaka-sync.xxx.workers.dev" value="${escAttr(c.api)}">
+                </div>`;
+            if (!logged) {
+                return `
+                <div class="cloud-box">
+                    <div class="cloud-title">☁️ 云端存档 <span class="cloud-tag">未登录</span></div>
+                    <div class="cloud-desc">登录后可以在多台设备之间同步存档。第一次用请先注册一个昵称。</div>
+                    ${apiRow}
+                    <div class="cloud-field">
+                        <label>昵称</label>
+                        <input type="text" id="cloudName" maxlength="16" placeholder="2~16 位，中文或字母数字">
+                    </div>
+                    <div class="cloud-field">
+                        <label>密码</label>
+                        <input type="password" id="cloudPass" maxlength="64" placeholder="至少 6 位">
+                    </div>
+                    <div class="cloud-actions">
+                        <button class="btn btn-primary btn-sm" id="cloudLoginBtn">登录</button>
+                        <button class="btn btn-outline btn-sm" id="cloudRegisterBtn">注册新账号</button>
+                        <button class="btn btn-outline btn-sm" id="cloudTestBtn">测试连接</button>
+                    </div>
+                </div>`;
+            }
+            return `
+            <div class="cloud-box">
+                <div class="cloud-title">☁️ 云端存档 <span class="cloud-tag on">已登录 · ${escHtml(c.name)}</span></div>
+                <div class="cloud-desc">上次同步：${escHtml(last)}</div>
+                ${apiRow}
+                <div class="cloud-actions">
+                    <button class="btn btn-primary btn-sm" id="cloudUploadBtn">⬆ 上传到云端</button>
+                    <button class="btn btn-outline btn-sm" id="cloudDownloadBtn">⬇ 从云端恢复</button>
+                    <button class="btn btn-outline btn-sm" id="cloudTestBtn">测试连接</button>
+                    <button class="btn btn-outline btn-sm" id="cloudLogoutBtn">退出</button>
+                </div>
+                <div class="setting-row" style="border:none;padding:10px 0 0;">
+                    <div class="setting-text">
+                        <div class="setting-name">自动同步</div>
+                        <div class="setting-desc">存档有变化后自动上传（约 20 秒内）。</div>
+                    </div>
+                    <button class="switch ${c.auto ? 'on' : ''}" id="cloudAutoToggle" role="switch" aria-checked="${c.auto}"><span></span></button>
                 </div>
             </div>`;
         }
@@ -4105,6 +4282,70 @@
                 document.getElementById('btnExport')?.addEventListener('click', exportSave);
                 document.getElementById('importFileSettings')?.addEventListener('change', function (e) {
                     if (e.target.files && e.target.files.length > 0) { importSave(e.target.files[0]); e.target.value = ''; }
+                });
+
+                // ---- 云端存档 ----
+                const busy = async (btn, fn) => {
+                    if (btn.disabled) return;
+                    const old = btn.textContent;
+                    btn.disabled = true; btn.textContent = '处理中…';
+                    try { await fn(); }
+                    catch (e) { showToast('☁️ ' + (e && e.message || e), 3600); }
+                    finally { btn.disabled = false; btn.textContent = old; renderPanel('settings'); }
+                };
+                const apiInput = document.getElementById('cloudApi');
+                apiInput?.addEventListener('change', () => {
+                    cloudSet('api', apiInput.value.trim());
+                    showToast('接口地址已保存', 1800);
+                });
+                document.getElementById('cloudTestBtn')?.addEventListener('click', (e) => busy(e.target, async () => {
+                    if (apiInput) cloudSet('api', apiInput.value.trim());
+                    const c = cloudCfg();
+                    if (!c.api) throw new Error('请先填写接口地址');
+                    const r = await fetch(c.api + '/health');
+                    const j = await r.json();
+                    if (!j.ok) throw new Error('接口返回异常');
+                    showToast('☁️ 连接正常：' + c.api, 2600);
+                }));
+                document.getElementById('cloudRegisterBtn')?.addEventListener('click', (e) => busy(e.target, async () => {
+                    if (apiInput) cloudSet('api', apiInput.value.trim());
+                    const name = (document.getElementById('cloudName') || {}).value || '';
+                    const pw = (document.getElementById('cloudPass') || {}).value || '';
+                    if (!name.trim()) throw new Error('请填写昵称');
+                    if (!pw) throw new Error('请填写密码');
+                    await cloudRegister(name.trim(), pw);
+                }));
+                document.getElementById('cloudLoginBtn')?.addEventListener('click', (e) => busy(e.target, async () => {
+                    if (apiInput) cloudSet('api', apiInput.value.trim());
+                    const name = (document.getElementById('cloudName') || {}).value || '';
+                    const pw = (document.getElementById('cloudPass') || {}).value || '';
+                    if (!name.trim()) throw new Error('请填写昵称');
+                    if (!pw) throw new Error('请填写密码');
+                    await cloudLogin(name.trim(), pw);
+                }));
+                document.getElementById('cloudLogoutBtn')?.addEventListener('click', () => { cloudLogout(); renderPanel('settings'); });
+                document.getElementById('cloudUploadBtn')?.addEventListener('click', (e) => busy(e.target, async () => {
+                    const r = await cloudUpload(false);
+                    if (r.conflict) {
+                        if (confirm('云端存档比本地更新，确定要用本地覆盖吗？')) {
+                            await cloudUpload(true);
+                            showToast('☁️ 已覆盖云端存档', 2600);
+                        }
+                    } else {
+                        showToast('☁️ 已上传到云端', 2600);
+                    }
+                }));
+                document.getElementById('cloudDownloadBtn')?.addEventListener('click', (e) => busy(e.target, async () => {
+                    if (!confirm('从云端恢复会覆盖本地存档，确定继续吗？')) return;
+                    const r = await cloudDownload();
+                    if (r.empty) showToast('云端还没有存档，先上传一次吧', 3000);
+                    else showToast('☁️ 已从云端恢复', 2600);
+                }));
+                document.getElementById('cloudAutoToggle')?.addEventListener('click', () => {
+                    const on = !cloudCfg().auto;
+                    cloudSet('auto', on ? '1' : '');
+                    showToast(on ? '自动同步已开启' : '自动同步已关闭', 2000);
+                    renderPanel('settings');
                 });
             }
             if (tabName === 'camp') {
