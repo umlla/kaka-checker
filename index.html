@@ -1303,7 +1303,7 @@
 
         const LS_KEYS = { userData:'kaka_user_data', traveler:'kaka_traveler_state', adventure:'kaka_adventure_state', tomato:'kaka_tomato_state' };
         function loadJSON(key, fallback) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch(e) { return fallback; } }
-        function saveJSON(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch(e) {} }
+        function saveJSON(key, data) { try { if (typeof saveDisabled !== 'undefined' && saveDisabled) return; localStorage.setItem(key, JSON.stringify(data)); } catch(e) {} }
 
         let userData = loadJSON(LS_KEYS.userData, {
             checkins: {}, cards: [], lastDailyDraw: null, weeklyEggClaimed: null,
@@ -1976,6 +1976,7 @@
 
 
         function forceSaveAll() {
+            if (saveDisabled) return;
             saveJSON(LS_KEYS.userData, userData);
             saveJSON(LS_KEYS.traveler, travelerState);
             saveJSON(LS_KEYS.adventure, adventureState);
@@ -2962,6 +2963,7 @@
 
         // ---- 番茄钟状态持久化：刷新/关页面后继续计时 ----
         function saveTomatoState() {
+            if (saveDisabled) return;
             try {
                 saveJSON(LS_KEYS.tomato, {
                     status: tomatoState.status,
@@ -3249,15 +3251,33 @@
 
         // ==================== 存档导入导出 ====================
         // 重置存档：清空所有游戏数据，回到第一天
+        let saveDisabled = false;   // 重置期间禁止任何写入
         function resetSave() {
             if (!confirm('确定要重置存档吗？\n\n打卡记录、背包、成就、日志、旅行者状态都会清空，无法恢复。\n建议先点「导出」备份一份。')) return;
             if (!confirm('真的要重新开始吗？这是最后一次确认。')) return;
+            // 先停掉所有会写存档的东西
+            saveDisabled = true;
             try {
-                Object.values(LS_KEYS).forEach(k => localStorage.removeItem(k));
-                ['kaka_unlocked_themes', 'kaka_theme', 'kaka_display_settings', 'kaka_tomato_state', 'kaka_cloud_auto', 'kaka_cloud_last'].forEach(k => localStorage.removeItem(k));
+                if (tomatoState.intervalId) clearInterval(tomatoState.intervalId);
+                tomatoState.intervalId = null;
+                clearTomatoCompletion();
             } catch (e) { /* 忽略 */ }
-            showToast('🗑 存档已重置，正在重新开始…', 1600);
-            setTimeout(() => location.reload(), 700);
+            // 逐个删除所有 kaka_ 开头的本地数据
+            try {
+                const keys = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.indexOf('kaka') === 0) keys.push(k);
+                }
+                keys.forEach(k => localStorage.removeItem(k));
+                // 兜底：显式再删一遍已知的 key
+                Object.values(LS_KEYS).forEach(k => localStorage.removeItem(k));
+                ['kaka_unlocked_themes', 'kaka_theme', 'kaka_display_settings', 'kaka_tomato_state',
+                 'kaka_cloud_auto', 'kaka_cloud_last', 'ka_ver', 'kaka_festival_state'].forEach(k => localStorage.removeItem(k));
+            } catch (e) { /* 忽略 */ }
+            showToast('🗑 存档已重置，正在重新开始…', 1200);
+            // 立即重载，避免 beforeunload / 定时器把旧数据写回去
+            setTimeout(() => location.replace(location.pathname + '?reset=' + Date.now()), 300);
         }
 
         function exportSave() {
@@ -4423,6 +4443,18 @@
         }
 
         function init() {
+            // 重置存档后回来：确保没有任何残留数据
+            try {
+                if (/[?&]reset=/.test(location.search)) {
+                    const keys = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.indexOf('kaka') === 0) keys.push(k);
+                    }
+                    keys.forEach(k => localStorage.removeItem(k));
+                    history.replaceState(null, '', location.pathname);
+                }
+            } catch (e) { /* 忽略 */ }
             migrateSaveData();
             restoreTomatoState();
             campOpen = !!travelerState.campOpen;
@@ -4458,6 +4490,7 @@
         else init();
 
         window.addEventListener('beforeunload', () => {
+            if (saveDisabled) return;
             updateTravelerState(Date.now() / 1000);
             saveTomatoState();
             forceSaveAll();
