@@ -4318,14 +4318,20 @@
                     displaySettings.snowfall = !displaySettings.snowfall;
                     saveDisplaySettings();
                     applySnowSettings();
-                    renderPanel('settings');
+                    const el = document.getElementById('snowToggle');
+                    if (el) { el.classList.toggle('on', displaySettings.snowfall); el.setAttribute('aria-checked', displaySettings.snowfall); }
+                    document.querySelectorAll('.density-step').forEach(b => { b.disabled = !displaySettings.snowfall; });
+                    const pv = document.getElementById('snowPreview');
+                    if (pv) pv.style.display = displaySettings.snowfall ? 'block' : 'none';
                 });
                 document.querySelectorAll('.density-step').forEach(btn => {
                     btn.addEventListener('click', () => {
                         displaySettings.density = clamp(parseInt(btn.dataset.density, 10) || 0, 0, 100);
                         saveDisplaySettings();
                         applySnowSettings();
-                        renderPanel('settings');
+                        document.querySelectorAll('.density-step').forEach(b => b.classList.toggle('active', parseInt(b.dataset.density, 10) === displaySettings.density));
+                        const pv = document.getElementById('snowPreview');
+                        if (pv) pv.textContent = '当前天气「' + (adventureState.weather || '晴朗') + '」下约 ' + Math.max(0, Math.round((WEATHER_EFFECTS[adventureState.weather] || { count: 0 }).count * snowDensityFactor())) + ' 个落物';
                     });
                 });
                 document.getElementById('btnExport')?.addEventListener('click', exportSave);
@@ -4335,14 +4341,20 @@
                 document.getElementById('chimeToggle')?.addEventListener('click', () => {
                     chimeSettings.enabled = !chimeSettings.enabled;
                     saveChimeSettings();
-                    renderPanel('settings');
+                    const el = document.getElementById('chimeToggle');
+                    if (el) { el.classList.toggle('on', chimeSettings.enabled); el.setAttribute('aria-checked', chimeSettings.enabled); }
+                    document.querySelectorAll('.chime-style').forEach(b => { b.disabled = !chimeSettings.enabled; });
+                    if (volEl) volEl.disabled = !chimeSettings.enabled;
+                    const testBtn = document.getElementById('chimeTest');
+                    if (testBtn) testBtn.disabled = !chimeSettings.enabled;
                 });
                 document.querySelectorAll('.chime-style').forEach(btn => {
                     btn.addEventListener('click', () => {
                         chimeSettings.style = btn.dataset.style;
                         saveChimeSettings();
+                        // 只切换高亮，不重绘整页（避免闪烁）
+                        document.querySelectorAll('.chime-style').forEach(b => b.classList.toggle('active', b.dataset.style === chimeSettings.style));
                         previewChime();
-                        renderPanel('settings');
                     });
                 });
                 const volEl = document.getElementById('chimeVolume');
@@ -4353,10 +4365,9 @@
                     volEl.addEventListener('change', () => {
                         saveChimeSettings();
                         previewChime();
-                        renderPanel('settings');
                     });
                 }
-                document.getElementById('chimeTest')?.addEventListener('click', previewChime);
+                document.getElementById('chimeTest')?.addEventListener('click', previewChime);   // 只播放，不重绘
                 document.getElementById('importFileSettings')?.addEventListener('change', function (e) {
                     if (e.target.files && e.target.files.length > 0) { importSave(e.target.files[0]); e.target.value = ''; }
                 });
