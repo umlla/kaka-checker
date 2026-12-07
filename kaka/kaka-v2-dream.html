@@ -1291,7 +1291,7 @@
             if (travelerState.log.length > LOG_KEEP) travelerState.log = travelerState.log.slice(-LOG_KEEP);
         }
 
-        const LS_KEYS = { userData:'kaka_user_data', traveler:'kaka_traveler_state', adventure:'kaka_adventure_state' };
+        const LS_KEYS = { userData:'kaka_user_data', traveler:'kaka_traveler_state', adventure:'kaka_adventure_state', tomato:'kaka_tomato_state' };
         function loadJSON(key, fallback) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch(e) { return fallback; } }
         function saveJSON(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch(e) {} }
 
@@ -2948,6 +2948,58 @@
             }
         }
 
+        // ---- 番茄钟状态持久化：刷新/关页面后继续计时 ----
+        function saveTomatoState() {
+            try {
+                saveJSON(LS_KEYS.tomato, {
+                    status: tomatoState.status,
+                    mode: tomatoState.mode,
+                    totalSeconds: tomatoState.totalSeconds,
+                    remainingSeconds: tomatoState.remainingSeconds,
+                    elapsedFocusSeconds: tomatoState.elapsedFocusSeconds,
+                    startTime: tomatoState.startTime,
+                    taskName: tomatoState.taskName,
+                    lastTotal: tomatoState.lastTotal,
+                    savedAt: Date.now()
+                });
+            } catch (e) { /* 忽略 */ }
+        }
+        function restoreTomatoState() {
+            const d = loadJSON(LS_KEYS.tomato, null);
+            if (!d || typeof d !== 'object') return;
+            tomatoState.mode = d.mode === 'stopwatch' ? 'stopwatch' : 'countdown';
+            tomatoState.totalSeconds = Math.max(60, numOr(d.totalSeconds, 25 * 60));
+            tomatoState.taskName = typeof d.taskName === 'string' && d.taskName ? d.taskName : '番茄钟专注';
+            tomatoState.lastTotal = numOr(d.lastTotal, 0);
+            if (d.status === 'paused') {
+                tomatoState.status = 'paused';
+                tomatoState.elapsedFocusSeconds = numOr(d.elapsedFocusSeconds, 0);
+                tomatoState.remainingSeconds = Math.max(0, tomatoState.totalSeconds - tomatoState.elapsedFocusSeconds);
+                tomatoState.startTime = 0;
+                return;
+            }
+            if (d.status === 'running') {
+                // 用保存时的 startTime 继续算，刷新期间的时间照常计入
+                tomatoState.status = 'running';
+                tomatoState.startTime = numOr(d.startTime, Date.now());
+                tomatoState.elapsedFocusSeconds = Math.max(0, (Date.now() - tomatoState.startTime) / 1000);
+                tomatoState.remainingSeconds = tomatoState.mode === 'countdown'
+                    ? Math.max(0, tomatoState.totalSeconds - tomatoState.elapsedFocusSeconds)
+                    : 0;
+                return;
+            }
+            // 空闲：保留时长与任务名
+            tomatoState.status = 'idle';
+            tomatoState.elapsedFocusSeconds = 0;
+            tomatoState.remainingSeconds = tomatoState.mode === 'countdown' ? tomatoState.totalSeconds : 0;
+        }
+        function resumeTomatoIfNeeded() {
+            if (tomatoState.status !== 'running') return;
+            if (!tomatoState.intervalId) tomatoState.intervalId = setInterval(tickTomato, 1000);
+            tickTomato();
+            scheduleTomatoCompletion();
+        }
+
         // 按真实时钟计算已专注秒数（暂停时以累计值为准）
         function tomatoElapsedNow() {
             if (tomatoState.status === 'running') {
@@ -2981,6 +3033,7 @@
             tickTomato();          // 立即刷新一次
             scheduleTomatoCompletion();
             updateTomatoUI();
+            saveTomatoState();
         }
 
         function pauseTomato() {
@@ -2995,6 +3048,7 @@
             tomatoState.intervalId = null;
             clearTomatoCompletion();
             updateTomatoUI();
+            saveTomatoState();
         }
 
         // 重置到空闲状态（可指定保留的专注秒数用于提示）
@@ -3009,6 +3063,7 @@
             tomatoState.elapsedFocusSeconds = 0;
             tomatoState.remainingSeconds = tomatoState.mode === 'countdown' ? tomatoState.totalSeconds : 0;
             tomatoState.lastTotal = numOr(keepTotal, 0);
+            saveTomatoState();
         }
 
         function stopTomato(record = true) {
@@ -3136,6 +3191,7 @@
                 tomatoState.elapsedFocusSeconds = 0;
             }
             updateTomatoUI();
+            saveTomatoState();
             if (clamped !== min) showToast('⏳ 番茄时长已限制在 1~240 分钟之间', 2400);
         }
 
@@ -4336,6 +4392,7 @@
 
         function init() {
             migrateSaveData();
+            restoreTomatoState();
             campOpen = !!travelerState.campOpen;
             updateTravelerState(Date.now() / 1000);
             forceSaveAll();
@@ -4361,6 +4418,8 @@
             startTickers();
             renderPanel('checkin');
             updateTravelerBar();
+            // 刷新前正在计时的话，接着跑
+            resumeTomatoIfNeeded();
         }
 
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -4368,6 +4427,7 @@
 
         window.addEventListener('beforeunload', () => {
             updateTravelerState(Date.now() / 1000);
+            saveTomatoState();
             forceSaveAll();
         });
     })();
