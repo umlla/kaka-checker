@@ -415,6 +415,103 @@
         .drop-list li { padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.7rem; }
         .drop-rarity { display: inline-block; padding: 0 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); margin-right: 4px; color: var(--gold); }
 
+        /* ===== 成就 ===== */
+        .ach-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+        .ach-head h3 { margin: 0; }
+        .ach-progress { font-size: .74rem; color: var(--text2); }
+        .ach-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; margin-bottom: 12px; }
+        .ach-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff8a5c, #f0c040 55%, #7ee0b8); transition: width .6s ease; }
+        .ach-group { margin-bottom: 12px; }
+        .ach-group-title { font-size: .72rem; color: var(--text2); letter-spacing: .12em; margin: 4px 0 6px; opacity: .8; }
+        .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+        .ach-cond { font-size: .6rem; color: #64748b; line-height: 1.35; margin-top: 2px; }
+        .ach-item.unlocked .ach-cond { color: rgba(240,192,64,.7); }
+        .ach-item.capped { opacity: .45; border-style: dashed; }
+        .ach-gift { font-size: .58rem; color: var(--gold); margin-top: 3px; padding: 1px 6px; border-radius: 8px; border: 1px solid rgba(240,192,64,.4); background: rgba(240,192,64,.1); }
+        .ach-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.04); cursor: pointer; transition: all .2s; text-align: center; }
+        .ach-item:hover { transform: translateY(-2px); }
+        .ach-item.unlocked { border-color: rgba(240,192,64,.5); background: rgba(240,192,64,.1); box-shadow: 0 0 14px rgba(240,192,64,.12); }
+        .ach-item.unlocked .ach-icon { filter: drop-shadow(0 0 8px rgba(240,192,64,.6)); }
+        .ach-item.locked { opacity: .55; }
+        .ach-icon { font-size: 1.5rem; line-height: 1; }
+        .ach-name { font-size: .7rem; color: var(--text); }
+        .ach-item.locked .ach-name { color: #64748b; }
+
+        /* ===== 设置页 ===== */
+        .setting-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--glass-border); }
+        .setting-row:last-of-type { border-bottom: none; }
+        .setting-text { flex: 1; min-width: 0; }
+        .setting-name { font-size: .92rem; color: var(--text); font-weight: 600; }
+        .setting-desc { font-size: .74rem; color: var(--text2); margin-top: 3px; line-height: 1.6; }
+        .switch { position: relative; width: 48px; height: 26px; border-radius: 999px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.08); cursor: pointer; transition: background .25s, border-color .25s; flex-shrink: 0; }
+        .switch span { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #94a3b8; transition: transform .25s, background .25s; }
+        .switch.on { background: rgba(94,176,229,.35); border-color: var(--accent); }
+        .switch.on span { transform: translateX(22px); background: #fff; }
+        .density-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+        .density-step.active { background: rgba(240,192,64,.18); border-color: rgba(240,192,64,.6); color: var(--gold); }
+        .density-step:disabled { opacity: .4; cursor: not-allowed; }
+        .setting-preview { margin-top: 10px; font-size: .74rem; color: var(--text2); }
+
+        /* ===== 露营地 · 书页手记 ===== */
+        .camp-gifts { margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(240,192,64,.32); background: rgba(240,192,64,.06); }
+        .camp-gifts-title { font-size: .8rem; color: var(--gold); font-weight: 700; margin-bottom: 8px; }
+        .gift-item { display: flex; gap: 12px; padding: 8px 0; border-top: 1px dashed rgba(240,192,64,.2); }
+        .gift-item:first-of-type { border-top: none; }
+        .gift-icon { font-size: 1.4rem; line-height: 1.2; filter: drop-shadow(0 0 8px rgba(240,192,64,.5)); }
+        .gift-name { font-size: .84rem; color: var(--gold); font-weight: 700; }
+        .gift-story { font-size: .76rem; color: var(--text2); line-height: 1.75; margin-top: 2px; }
+        .camp-log-head { display: flex; align-items: baseline; gap: 10px; margin: 20px 0 10px; }
+        .camp-log-head h4 { font-size: 1rem; color: var(--text); }
+        .camp-log-sub { font-size: .72rem; color: var(--text2); }
+        .camp-inline { margin-top: 8px; font-size: .8rem; color: var(--gold); opacity: 0; transform: translateY(-4px); transition: opacity .35s, transform .35s; }
+        .camp-inline.show { opacity: 1; transform: none; }
+
+        .book { border-radius: 14px; overflow: hidden; border: 1px solid rgba(240,192,64,.28); background: linear-gradient(180deg, rgba(46,36,24,.55), rgba(30,24,16,.55)); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+        .book-tabs { display: flex; gap: 4px; padding: 8px 10px 0; flex-wrap: wrap; background: rgba(0,0,0,.18); }
+        .book-tab { border: 1px solid rgba(240,192,64,.22); border-bottom: none; background: rgba(255,255,255,.04); color: var(--text2); font-size: .72rem; padding: 5px 12px; border-radius: 8px 8px 0 0; cursor: pointer; transition: all .2s; }
+        .book-tab span { margin-left: 6px; font-size: .62rem; opacity: .7; }
+        .book-tab:hover { color: var(--text); background: rgba(255,255,255,.08); }
+        .book-tab.active { background: rgba(240,192,64,.16); color: var(--gold); border-color: rgba(240,192,64,.55); }
+        .book-page { position: relative; padding: 16px 22px 22px 34px; min-height: 200px; background-image: linear-gradient(90deg, rgba(0,0,0,.28) 0, rgba(0,0,0,.28) 22px, transparent 22px), repeating-linear-gradient(180deg, transparent 0, transparent 27px, rgba(240,192,64,.07) 27px, rgba(240,192,64,.07) 28px); }
+        .book-spine { position: absolute; left: 22px; top: 0; bottom: 0; width: 1px; background: rgba(240,192,64,.35); box-shadow: 0 0 8px rgba(240,192,64,.25); }
+        .book-page-head { font-size: .78rem; color: var(--gold); letter-spacing: .08em; margin-bottom: 10px; font-family: 'Georgia', serif; }
+        .book-lines { display: flex; flex-direction: column; gap: 9px; }
+        .book-line { display: flex; gap: 12px; font-size: .82rem; line-height: 1.7; }
+        .book-time { flex: 0 0 42px; color: #8a7350; font-variant-numeric: tabular-nums; font-size: .72rem; padding-top: 2px; }
+        .book-text { flex: 1; color: #d8cbb4; }
+        .book-line.checkin .book-text { color: #a8c8e0; }
+        .book-line.festival .book-text { color: var(--gold); }
+        .book-empty { padding: 22px; text-align: center; font-size: .82rem; color: var(--text2); font-style: italic; border: 1px dashed rgba(240,192,64,.3); border-radius: 14px; }
+
+        /* ===== 露营地 ===== */
+        .camp-card {
+            border: 1px solid var(--glass-border); border-radius: 14px;
+            background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+            padding: 12px 14px; margin: 10px 0 4px; transition: border-color .3s, box-shadow .3s;
+        }
+        .camp-card.pitched { border-color: rgba(240,192,64,.45); box-shadow: 0 0 24px rgba(240,192,64,.12); }
+        .camp-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .camp-head .camp-icon { font-size: 1.6rem; transition: transform .3s; }
+        .camp-card.pitched .camp-head .camp-icon { transform: scale(1.08); }
+        .camp-head .camp-title { flex: 1; min-width: 0; }
+        .camp-head .camp-title h4 { font-size: .95rem; margin: 0; color: var(--text); }
+        .camp-head .camp-title .camp-sub { font-size: .7rem; color: var(--text2); margin-top: 2px; }
+        .camp-toggle {
+            border: 1px solid var(--glass-border); background: rgba(255,255,255,.06);
+            color: var(--text2); border-radius: 999px; padding: 5px 14px; font-size: .76rem;
+            cursor: pointer; font-weight: 600; white-space: nowrap; transition: all .2s;
+        }
+        .camp-toggle:hover { color: #fff; border-color: var(--accent); }
+        .camp-card.pitched .camp-toggle { color: var(--gold); border-color: rgba(240,192,64,.55); background: rgba(240,192,64,.12); }
+        .camp-scene { margin-top: 10px; font-size: .82rem; line-height: 1.85; color: var(--text); font-style: italic; }
+        .camp-danger { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: .76rem; line-height: 1.7; color: #f0b0a0; background: rgba(224,85,85,.1); border: 1px dashed rgba(224,85,85,.45); }
+        .camp-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+        .camp-actions .btn { font-size: .76rem; padding: 6px 13px; }
+        .camp-actions .btn:disabled { opacity: .45; cursor: not-allowed; }
+        .camp-progress { margin-top: 10px; font-size: .72rem; color: var(--text2); }
+        .camp-fire { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: .76rem; line-height: 1.7; background: rgba(240,140,64,.1); border: 1px dashed rgba(240,140,64,.45); color: var(--text); }
+        .camp-note { margin-top: 8px; font-size: .7rem; color: #64748b; line-height: 1.6; }
+
         .checkin-scroll { flex: 1; overflow-y: auto; min-height: 0; margin-bottom: 12px; }
         .checkin-summary { font-size: 0.82rem; color: var(--text2); margin: 4px 0 8px; }
         .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
@@ -838,7 +935,9 @@
                 <button class="tab-btn active" data-tab="checkin">📝 打卡</button>
                 <button class="tab-btn" data-tab="adventure">🗺️ 冒险</button>
                 <button class="tab-btn" data-tab="cards">🎒 背包</button>
-                <button class="tab-btn" data-tab="stats">📊 统计</button>
+                <button class="tab-btn" data-tab="camp">⛺ 露营地</button>
+                <button class="tab-btn" data-tab="stats">📊 统计与成就</button>
+                <button class="tab-btn" data-tab="settings">⚙️ 设置</button>
             </div>
         </div>
         <div id="panelContainer" class="panel-area"></div>
@@ -986,6 +1085,8 @@
         ];
         const TENT_ICONS = ['', '🏕️', '⛺', '🛖', '🏠', '🏰'];
         const TENT_DISPLAY_NAMES = ['', '简陋帐篷', '加固帐篷', '保暖帐篷', '极地帐篷', '传奇庇护所'];
+        // 帐篷里程碑：连续天数达到 days 即解锁对应等级，等级取"已达到的最高档"，不会互相覆盖
+        const TENT_MILESTONES = TENT_LEVELS.map(t => `${t.days} 天 · ${TENT_DISPLAY_NAMES[TENT_LEVELS.indexOf(t) + 1]}`);
 
         
         // 天气衰减速率调整（乘数，1为正常，>1衰减更快，<1衰减更慢）
@@ -1369,6 +1470,18 @@
             localStorage.setItem('kaka_unlocked_themes', JSON.stringify(unlockedThemes));
         }
 
+        // ==================== 显示设置（落物开关 / 密度） ====================
+        const DEFAULT_SETTINGS = { snowfall: true, density: 100 };
+        let displaySettings = Object.assign({}, DEFAULT_SETTINGS, loadJSON('kaka_display_settings', {}));
+        function saveDisplaySettings() { saveJSON('kaka_display_settings', displaySettings); }
+        // 落物密度：只允许等比例下调（100% / 75% / 50% / 25% / 0%）
+        const DENSITY_STEPS = [100, 75, 50, 25, 0];
+        function snowDensityFactor() {
+            if (!displaySettings.snowfall) return 0;
+            return clamp(numOr(displaySettings.density, 100), 0, 100) / 100;
+        }
+        function applySnowSettings() { initSnowfall(adventureState.weather); }
+
         function applyTheme(theme) {
             // 如果尝试应用未解锁的主题，忽略
             if (!unlockedThemes.includes(theme)) return;
@@ -1396,6 +1509,8 @@
             if (!unlockedThemes.includes(theme)) {
                 unlockedThemes.push(theme);
                 saveUnlockedThemes();
+                if (!userData.themeUnlockDay || typeof userData.themeUnlockDay !== 'object') userData.themeUnlockDay = {};
+                userData.themeUnlockDay[theme] = getToday();
                 showToast('🔓 新主题已解锁：' + THEME_NAMES[theme], 3000);
             }
         }
@@ -1527,12 +1642,20 @@
             '大雪雪球': ['一个冻得结结实实的雪球，扔出去会炸开一整片会发光的雪。', '你把雪球抛向空中，它在半空炸开，散落的雪粒像星星一样亮了很久。', '旅行者团了个雪球丢向远处的冰壁，轰的一声，冰壁上开出一片会闪的花。', 'warm', { temp: 5, mood: 12 }],
             '小雪初雪罐': ['一只封存着今年第一场雪的玻璃罐，摇晃时会下起一场小小的雪。', '你晃了晃罐子，细雪落下，落在罐底的小木屋屋顶上，像一个微缩的世界。', '旅行者把初雪罐放在膝上摇着看，风雪再大，罐子里永远是安静的。', 'support', { mood: 15, temp: 3 }],
             '守岁灯芯': ['一小截用雪原油脂浸透的灯芯，点燃后能亮整整一夜，风也吹不灭。', '你点亮灯芯，那点光在风里稳稳地晃着，像有人替你守着这一夜。', '旅行者把灯芯插进冰灯里，围着它坐到天亮，说这是今年过得最暖的一夜。', 'warm', { temp: 12, mood: 15, health: 8 }],
+            // ---- 节气限定物品 ----
+            '立春迎春花': ['雪缝里开出的第一朵嫩黄小花，摘下后依然保持着春天的温度。', '你把花别在耳后，风一吹，竟然带上了泥土和新叶的味道。', '旅行者把迎春花插在背包的绑带里，一路走一路低头看它，像怕它冷。', 'support', { mood: 15, health: 5 }],
+            '青团': ['用苔原嫩艾草揉进糯米里的青团，咬下去是春天和清明的味道。', '你咬了一口，艾草的清苦先上来，接着是豆沙的甜，像一场下了很久的雨终于停了。', '旅行者坐在化开的雪地上吃青团，吃完把手指上沾的草屑仔细拍干净，像在告别什么。', 'food', { hunger: 16, mood: 8, health: 4 }],
+            '立夏蛋': ['用苔原草汁染成青色的彩蛋，握在手里会微微发烫。', '你握紧彩蛋，掌心传来一阵暖意，像有人拍了拍你的肩膀说“夏天来了”。', '旅行者把彩蛋在额头上滚了一圈，笑着说这是老家的规矩，然后小心地收进衣袋。', 'food', { hunger: 12, health: 8, mood: 8 }],
+            '夏至冰沙': ['雪原深处挖出的千年冰晶，拌着浆果就是一碗最奢侈的冰沙。', '你挖了一勺冰沙，凉意直冲脑门，整个世界都清楚了一瞬。', '旅行者坐在向阳的冰坡上吃冰沙，被冻得直跺脚，却笑得像个孩子。', 'food', { hunger: 10, mood: 15, temp: -2 }],
+            '小雪初雪罐': ['一只封存着今年第一场雪的玻璃罐，摇晃时会下起一场小小的雪。', '你晃了晃罐子，细雪落下，落在罐底的小木屋屋顶上，像一个微缩的世界。', '旅行者把初雪罐放在膝上摇着看，风雪再大，罐子里永远是安静的。', 'support', { mood: 15, temp: 3 }],
+            '大雪雪球': ['一个冻得结结实实的雪球，扔出去会炸开一整片会发光的雪。', '你把雪球抛向空中，它在半空炸开，散落的雪粒像星星一样亮了很久。', '旅行者团了个雪球丢向远处的冰壁，轰的一声，冰壁上开出一片会闪的花。', 'warm', { temp: 5, mood: 12 }],
+            '冬至饺子': ['一只在冰屋外冻了一夜的饺子，热气却始终不散。', '你咬开饺子，滚烫的汤汁差点烫到舌头，可那股暖意让人想哭。', '旅行者捧着饺子吃了很久，最后把汤也喝干净，说了句：“冬至了，吃了不冻耳朵。”', 'food', { hunger: 22, temp: 6, mood: 10 }],
         };
         const FESTIVAL_ITEM_LIST = Object.entries(FESTIVAL_ITEMS).map(([name, v]) => [name, v[0], v[1], v[2], v[3], v[4]]);
         const FESTIVAL_ITEM_NAMES = new Set(Object.keys(FESTIVAL_ITEMS));
-        // 节气只做"氛围展示"（横幅/副标题/特效），不发限定物品；节日才掉落彩蛋物品
+        // 节日与节气都会掉落各自的限定物品
         const TERM_ITEM_IDS = new Set(['qingming', 'lixia', 'lichun', 'xiazhi', 'dongzhi', 'daxue', 'xue']);
-        function hasFestivalItem(fest) { return !!fest && !TERM_ITEM_IDS.has(fest.id); }
+        function hasFestivalItem(fest) { return !!fest; }
 
         // 节日飘落特效（覆盖/扩展 WEATHER_EFFECTS）
         const FESTIVAL_EFFECTS = {
@@ -1735,6 +1858,7 @@
             const item = FESTIVAL_ITEMS[fest.item];
             if (!item) return null;
             if (!userData.festivalDrops || typeof userData.festivalDrops !== 'object') userData.festivalDrops = {};
+            if (!userData.themeUnlockDay || typeof userData.themeUnlockDay !== 'object') userData.themeUnlockDay = {};
             userData.festivalDrops[today] = fest.id;
             addUserItem(fest.item, item[0], 1);
             unlockTheme(fest.theme);
@@ -1840,6 +1964,10 @@
             if (travelerState.tentLevel === undefined) travelerState.tentLevel = 0;
             if (travelerState.lastStreak === undefined) travelerState.lastStreak = 0;
             if (!travelerState.backpack) travelerState.backpack = [];
+            if (travelerState.campOpen === undefined) travelerState.campOpen = false;
+            if (travelerState.campFireAt === undefined) travelerState.campFireAt = 0;
+            if (travelerState.campFires === undefined) travelerState.campFires = 0;
+            if (!travelerState.achievements || typeof travelerState.achievements !== 'object') travelerState.achievements = {};
             if (!travelerState.log) travelerState.log = [];
 
             // userData 补全
@@ -2069,14 +2197,15 @@
             if (!bp.length) return null;
 
             const needs = [
-                { stat: 'hunger', threshold: 20, category: 'food' },
-                { stat: 'health', threshold: 30, category: 'medical' },
-                { stat: 'temperature', threshold: -15, category: 'warm' },
-                { stat: 'mood', threshold: 20, category: 'support' },
+                { stat: 'hunger', threshold: 20, category: 'food', label: '🍞 饿了，' },
+                { stat: 'health', threshold: 30, category: 'medical', label: '❤️ 受伤了，' },
+                { stat: 'temperature', threshold: -15, category: 'warm', label: '🌡️ 太冷了，' },
+                { stat: 'mood', threshold: 20, category: 'support', label: '😊 情绪低落，' },
             ];
 
             for (const need of needs) {
                 if (travelerState[need.stat] < need.threshold) {
+                    const needLabel = need.label || '';
                     const idx = bp.findIndex(([name]) => getItemCategory(name) === need.category);
                     if (idx === -1) continue;
 
@@ -2090,9 +2219,10 @@
                     if (effect && effect.durability !== undefined) {
                         if (Math.random() < 0.3) {
                             const newDurability = durability - 1;
+                            const fx = formatEffects(getUseEffect(itemName));
                             applyEffect(getUseEffect(itemName));
                             const useText = getTravelerUseText(itemName) || `旅行者使用了${itemName}。`;
-                            pushTravelerLog(`${nowTimeStr()} ${useText}（剩余耐久：${newDurability}）`);
+                            pushTravelerLog(`${nowTimeStr()} ${needLabel} ${useText}${fx ? '（' + fx + '）' : ''}（剩余耐久：${newDurability}）`);
                             if (newDurability <= 0) {
                                 bp.splice(idx, 1);
                             } else {
@@ -2105,10 +2235,11 @@
                     }
                     // 一次性物品处理
                     else {
+                        const fx = formatEffects(getUseEffect(itemName));
                         applyEffect(getUseEffect(itemName));
                         const useText = getTravelerUseText(itemName) || `旅行者使用了${itemName}。`;
                         // 一次性物品（如求生物品）的耐久位没有意义，消耗后直接移除
-                        pushTravelerLog(`${nowTimeStr()} ${useText}`);
+                        pushTravelerLog(`${nowTimeStr()} ${needLabel} ${useText}${fx ? '（' + fx + '）' : ''}`);
                         bp.splice(idx, 1);
                         return useText;
                     }
@@ -2200,8 +2331,9 @@
             });
             const item = randChoice(candidates.length ? candidates : SURVIVAL_SCRAPS);
             if (Math.random() < 0.8) {
+                const fx = formatEffects(getUseEffect(item[0]));
                 applyEffect(getUseEffect(item[0]));
-                pushTravelerLog(`${nowTimeStr()} 旅行者从雪里刨出了点${item[0]}，当场就用掉了。`);
+                pushTravelerLog(`${nowTimeStr()} 旅行者从雪里刨出了点${item[0]}，当场就用掉了${fx ? '（' + fx + '）' : ''}。`);
             } else if (travelerState.backpack.length < 10) {
                 travelerState.backpack.push([item[0], nowSec, 1]);
                 pushTravelerLog(`${nowTimeStr()} 旅行者从雪里刨出了点${item[0]}，小心地收进背包。`);
@@ -2221,6 +2353,300 @@
                 updatedAt: numOr(adventureState.updatedAt, nowSec),
                 traveler: { ...travelerState },
             };
+        }
+
+        // ==================== 露营地（可展开的庇护所） ====================
+        // 收起 = 旅行者在崖下歇脚；展开 = 扎寨生火，可以做点小事，给番茄钟间歇一点陪伴感
+        let campOpen = false;
+        // 火堆状态：不再按时间自动熄灭，只有"开始专注"收起营地时才会灭
+        function campFireAlive() { return numOr(travelerState.campFireAt, 0) > 0; }
+
+        // 开始专注时：收起营地并熄灭营火（只有真的生过火才提示）
+        function closeCampForFocus() {
+            const hadFire = campFireAlive();
+            const wasOpen = campOpen;
+            if (!hadFire && !wasOpen) return false;
+            travelerState.campFireAt = 0;
+            travelerState.campOpen = false;
+            campOpen = false;
+            if (hadFire) {
+                pushTravelerLog(`${nowTimeStr()} 🌬️ 旅行者收起营地出发了，火堆被雪盖住，只剩一缕白烟。`);
+                showToast('🌬️ 营地已收起，火堆熄灭了', 2600);
+            } else if (wasOpen) {
+                pushTravelerLog(`${nowTimeStr()} 🎒 旅行者收起营地，背上行囊继续赶路。`);
+            }
+            forceSaveAll();
+            // 如果正停在营地页，就地刷新成"未扎寨"
+            if (document.querySelector('.camp-card') && document.getElementById('panelContainer')) {
+                const active = document.querySelector('.tab-btn.active');
+                if (active && active.dataset.tab === 'camp') renderPanel('camp');
+            }
+            return true;
+        }
+        const CAMP_SPOTS = [
+            { name: '避风的岩檐', desc: '旅行者在冰崖背风的一面找到一处凹进去的岩檐，把行囊塞在身后，抱着膝盖坐下。风从头顶掠过，却吹不到这里。' },
+            { name: '雪窝', desc: '旅行者刨开积雪，挖出一个刚好容身的雪窝，用背包堵住风口。雪落下来，反倒成了被子。' },
+            { name: '冻湖边的浅洞', desc: '冰湖岸边有个被冻硬的浅洞，旅行者钻进去，能听见冰层下传来遥远的闷响。' },
+            { name: '裂谷石缝', desc: '两道岩壁之间的石缝刚好挡风，旅行者把自己塞进去，像一封被折起来的信。' }
+        ];
+
+        function getCampSpot() {
+            const lv = numOr(travelerState.tentLevel, 0);
+            const streak = calcStats().streak;
+            return CAMP_SPOTS[Math.min(CAMP_SPOTS.length - 1, Math.floor(streak / 2))];
+        }
+
+        function hasCampfire() {
+            return campFireAlive();
+        }
+
+        function setCampOpen(open) {
+            campOpen = !!open;
+            travelerState.campOpen = campOpen;
+            forceSaveAll();
+            // 切换展开状态需要重排营地卡片，但只重绘"露营地"这一页
+            if (document.getElementById('campPanelRoot') || document.querySelector('.camp-card')) {
+                renderPanel('camp');
+            }
+        }
+
+        // 露营动作：每个动作都有冷却与文本反馈
+        // 危险状态：饱腹过低 / 生命过低 / 太冷 —— 扎寨不能把人从危险里拉出来
+        function campDanger() {
+            const t = travelerState;
+            const list = [];
+            if (numOr(t.hunger, 100) < 20) list.push('hunger');
+            if (numOr(t.health, 100) < 25) list.push('health');
+            if (numOr(t.temperature, 0) < -25) list.push('cold');
+            return list;
+        }
+        // 危险时营地里的旅行者是什么样子（沉浸式描述）
+        function campDangerScene(danger) {
+            const parts = [];
+            if (danger.includes('hunger')) parts.push('他把手按在肚子上，蜷得更紧了一点——胃里空得发慌，连雪的凉味都让他更饿');
+            if (danger.includes('cold')) parts.push('嘴唇冻得发紫，手指一直没恢复知觉，火堆离得再近也烤不透');
+            if (danger.includes('health')) parts.push('呼吸又浅又急，肩上的旧伤在冷天里一阵阵地抽');
+            if (!parts.length) return '';
+            return '旅行者缩在角落里，' + parts.join('；') + '。这样歇下去，是撑不住的。';
+        }
+
+        // 统一返回：ok 表示是否真的生效，msg 用于行内提示
+        const CAMP_ACTIONS = {
+            fire: { label: '🔥 生火', cooldown: 0, fn: () => {
+                if (hasCampfire()) return { ok: false, msg: '火还亮着，暖意顺着岩壁慢慢散开，不用再添柴了。' };
+                const health = numOr(travelerState.health, 0);
+                if (health <= 1) return { ok: false, msg: '❤️ 他已经没有力气去捡柴了，先缓一缓。' };
+                // 生火要弯腰、要去捡柴，消耗 1 点健康
+                travelerState.health = clamp(health - 1, 0, 100);
+                travelerState.campFireAt = Date.now();
+                const fx = { temp: campGain('temp', 6), mood: campGain('mood', 6) };
+                const fxText = campFxText(fx);
+                const capped = campCappedNote({ temp: 6, mood: 6 });
+                pushTravelerLog(`${nowTimeStr()} 🔥 旅行者弯腰捡柴、拢了些干柴，火苗先是一抖，然后稳稳地立了起来。（❤️-1${fxText ? ' ' + fxText : (capped ? '，' + capped : '')}）`);
+                if (!fxText) {
+                    if (campStatCapped('temp')) return { ok: true, msg: '🔥 火升起来了（❤️-1）。旅行者已经很暖和了，他把手伸过去又收回来，就那样看着火苗发呆。' };
+                    return { ok: true, msg: '🔥 火升起来了（❤️-1）。火光映在他脸上，他终于不再缩着肩膀。' };
+                }
+                return { ok: true, msg: '🔥 火升起来了（❤️-1）。旅行者把手伸过去，掌心一点点回暖。' };
+            }},
+            water: { label: '☕ 喝点热水', cooldown: 60, fn: () => {
+                const hasKettle = travelerState.backpack.some(b => b[0] === '保温水壶');
+                // 先看当前是否都已达到阈值，决定反馈文案
+                const wasCapped = { temp: campStatCapped('temp'), mood: campStatCapped('mood') };
+                const before = { temp: numOr(travelerState.temperature, 0), mood: numOr(travelerState.mood, 0) };
+                const fx = { temp: campGain('temp', 3), mood: campGain('mood', 4) };
+                if (hasKettle) fx.hunger = campGain('hunger', 2);
+                const fxText = campFxText(fx);
+                const capped = campCappedNote({ temp: 3, mood: 4, hunger: 2 });
+                pushTravelerLog(`${nowTimeStr()} ☕ 旅行者烧了点雪水，捧着搪瓷杯小口小口地喝。${fxText ? '（' + fxText + '）' : (capped ? '（' + capped + '）' : '')}`);
+                if (!fxText) {
+                    if (wasCapped.temp && wasCapped.mood) {
+                        return { ok: true, msg: '☕ 热水冒着白气。旅行者已经很暖和了，心情也松快，就只是捧着杯子慢慢喝完。' };
+                    }
+                    if (wasCapped.temp) return { ok: true, msg: '☕ 他捧着杯子。身上早就暖和了，只是想让手有点事做。' };
+                    if (wasCapped.mood) return { ok: true, msg: '☕ 热水暖着手，旅行者心里已经挺安稳了，就慢慢喝完了。' };
+                    return { ok: true, msg: '☕ 水是热的，旅行者捧着杯子，手已经不像刚才那么僵了。' };
+                }
+                return { ok: true, msg: '☕ 水汽腾起来，杯子很烫，旅行者两只手轮换着捧。' };
+            }},
+            roast: { label: '🍖 烤点东西吃', cooldown: 120, fn: () => {
+                if (!hasCampfire()) return { ok: false, msg: '还没有火。先把火升起来，才烤得熟东西。' };
+                const idx = travelerState.backpack.findIndex(b => getItemCategory(b[0]) === 'food');
+                if (idx === -1) return { ok: false, msg: '背包里没有能吃的东西了，得先出去找点吃的。' };
+                const name = travelerState.backpack[idx][0];
+                const fx = { hunger: campGain('hunger', 6), mood: campGain('mood', 5) };
+                if (!fx.hunger && !fx.mood) {
+                    return { ok: false, msg: `旅行者已经吃饱了，${name}他仔细收进背包，留着明天。` };
+                }
+                travelerState.backpack.splice(idx, 1);
+                applyEffect(getUseEffect(name));
+                const fxText = campFxText(fx);
+                const capped = campCappedNote({ hunger: 6, mood: 5 });
+                pushTravelerLog(`${nowTimeStr()} 🍖 旅行者把${name}架在火上烤，油脂滴下去滋滋作响。${fxText ? '（' + fxText + '）' : (capped ? '（' + capped + '）' : '')}`);
+                if (!fx.hunger) return { ok: true, msg: `🍖 ${name}烤好了。旅行者吃得慢，说肚子不太饿，留着点力气明天赶路。` };
+                return { ok: true, msg: `🍖 ${name}烤得冒油，旅行者一边吹一边吃，吃得很快。` };
+            }},
+            rest: { label: '😴 歇一会儿', cooldown: 300, fn: () => {
+                if (campDanger().includes('hunger')) {
+                    return { ok: false, msg: '😣 旅行者饿得坐不住，靠着背包也静不下来，闭不上眼。先吃点东西吧。' };
+                }
+                const fx = { mood: campGain('mood', 8), health: campGain('health', 3) };
+                const fxText = campFxText(fx);
+                const capped = campCappedNote({ mood: 8, health: 3 });
+                pushTravelerLog(`${nowTimeStr()} 😴 旅行者靠着背包闭了会儿眼，醒来时发现雪又积厚了一层。${fxText ? '（' + fxText + '）' : (capped ? '（' + capped + '）' : '')}`);
+                if (!fxText) {
+                    const cappedParts = [];
+                    if (campStatCapped('mood')) cappedParts.push('心情已经很好了');
+                    if (campStatCapped('health')) cappedParts.push('身上也不疼了');
+                    return { ok: true, msg: '😴 旅行者靠着背包打了个盹。' + (cappedParts.length ? cappedParts.join('，') + '，他只是安安静静地歇着。' : '') };
+                }
+                return { ok: true, msg: '😴 他睡着了，呼吸很轻，梦里也许没有雪。' };
+            }},
+            sleep: { label: '🛏️ 睡一觉', cooldown: 1800, fn: () => {
+                const hunger = numOr(travelerState.hunger, 0);
+                if (hunger < 10) {
+                    return { ok: false, msg: '😣 旅行者饿得睡不着，翻来覆去，肚子里一阵阵地响。得先吃点东西。' };
+                }
+                if (hunger < 20) {
+                    return { ok: false, msg: '🍞 肚子空得睡不着，这样睡下去也只会更虚。先吃点东西吧。' };
+                }
+                if (!hasCampfire() && numOr(travelerState.temperature, 0) < -20) {
+                    return { ok: false, msg: '🥶 帐里冷得像冰窖，这么睡下去会出事的。先生一堆火。' };
+                }
+                if (campDanger().includes('health')) {
+                    return { ok: false, msg: '❤️ 他伤得太重了，硬躺下也睡不安稳，先处理一下伤口吧。' };
+                }
+                const fx = { mood: campGain('mood', 15), health: campGain('health', 8), temp: campGain('temp', 2) };
+                // 睡觉会消耗体力，这是代价，不受阈值限制
+                travelerState.hunger = clamp(hunger - 6, 0, 100);
+                const fxText = campFxText(fx);
+                const capped = campCappedNote({ mood: 15, health: 8, temp: 2 });
+                pushTravelerLog(`${nowTimeStr()} 🛏️ 旅行者在帐篷里睡了一觉，醒来时风雪小了些。（${fxText ? fxText + ' ' : ''}🍞-6${capped ? '，' + capped : ''}）`);
+                if (!fxText) return { ok: true, msg: '🛏️ 他睡了一觉。醒来时精神不错，只是帐外的风还在。' };
+                return { ok: true, msg: '🛏️ 他睡得很沉。帐外的风一整夜都在说话。' };
+            }}
+        };
+
+        const campCooldown = {}; // 动作名 -> 上次使用时间（毫秒）
+
+        // 营地互动的"吃饱喝足"阈值：高于该值时不再通过互动获得数值（防刷）
+        // 低于阈值才会获得该数值的加成（>= 阈值时不再增加）
+        // 温度单独处理：只有当前温度低于"目标温度"时才升温，且不超过目标温度
+        const CAMP_CAP = { mood: 50, health: 50, hunger: 85 };
+        const CAMP_TEMP_TARGET = 0;   // 营地最多把温度暖到 0°C
+        function campStatCapped(stat, value) {
+            let raw;
+            if (value === undefined || value === null) {
+                if (stat === 'temp') raw = travelerState.temperature;
+                else if (stat === 'mood') raw = travelerState.mood;
+                else if (stat === 'health') raw = travelerState.health;
+                else if (stat === 'hunger') raw = travelerState.hunger;
+                else raw = 0;
+            } else {
+                raw = value;
+            }
+            const num = parseFloat(raw);
+            const val = Number.isFinite(num) ? num : 0;
+            if (stat === 'temp') return val >= CAMP_TEMP_TARGET;
+            if (stat === 'mood') return val >= CAMP_CAP.mood;
+            if (stat === 'health') return val >= CAMP_CAP.health;
+            if (stat === 'hunger') return val >= CAMP_CAP.hunger;
+            return false;
+        }
+        // 受阈值限制的加值：达到上限则返回 0
+        function campGain(stat, amount) {
+            if (amount <= 0 || campStatCapped(stat)) return 0;
+            const before = numOr(travelerState[stat], 0);
+            if (stat === 'temp') travelerState.temperature = clamp(Math.min(before + amount, CAMP_TEMP_TARGET), -30, 10);
+            else travelerState[stat] = clamp(before + amount, 0, 100);
+            return Math.round((numOr(travelerState[stat], 0) - before) * 10) / 10;
+        }
+        // 组合提示文字，例如 "🌡️+3 😊+4"
+        function campFxText(fx) {
+            const emoji = { health: '❤️', hunger: '🍞', mood: '😊', temp: '🌡️' };
+            return Object.keys(fx).filter(k => fx[k] > 0).map(k => emoji[k] + '+' + fx[k]).join(' ');
+        }
+        function campCappedNote(fx) {
+            const emoji = { health: '❤️', hunger: '🍞', mood: '😊', temp: '🌡️' };
+            const blocked = Object.keys(fx).filter(k => fx[k] > 0 && campStatCapped(k)).map(k => emoji[k]);
+            return blocked.length ? blocked.join('') + ' 已经足够，休息就好' : '';
+        }
+
+        function doCampAction(key) {
+            const act = CAMP_ACTIONS[key];
+            if (!act) return;
+            const now = Date.now();
+            const last = numOr(campCooldown[key], 0);
+            const waitMs = act.cooldown * 1000 - (now - last);
+            if (waitMs > 0) {
+                showToast(`⏳ 再等 ${Math.ceil(waitMs / 1000)} 秒`, 1800);
+                return;
+            }
+            const r = act.fn();
+            if (r && r.ok) {
+                campCooldown[key] = now;
+                if (key === 'fire') travelerState.campFires = numOr(travelerState.campFires, 0) + 1;
+                if (key === 'sleep') campOpen = true;
+            }
+            if (r && r.msg) showInlineCampMsg(r.msg);
+            forceSaveAll();
+            // 只刷新数值条、火堆提示与按钮冷却，不重绘整页，避免闪动
+            updateTravelerBar();
+            refreshCampFire();
+            refreshCampButtons();
+        }
+
+        // 每秒刷新一次冷却倒计时
+        setInterval(() => { if (document.querySelector('.camp-act')) refreshCampButtons(); }, 1000);
+
+        // 局部刷新营地按钮的冷却显示（不重绘整页）
+        function refreshCampButtons() {
+            const now = Date.now();
+            document.querySelectorAll('.camp-act').forEach(btn => {
+                const act = CAMP_ACTIONS[btn.dataset.act];
+                if (!act) return;
+                const left = Math.max(0, Math.ceil((act.cooldown * 1000 - (now - numOr(campCooldown[btn.dataset.act], 0))) / 1000));
+                const pitched = campOpen;
+                const disabled = (!pitched && btn.dataset.act !== 'fire') || left > 0;
+                btn.disabled = disabled;
+                btn.textContent = act.label + (left > 0 ? ' ·' + left + 's' : '');
+                btn.title = left > 0 ? `冷却中 ${left} 秒` : '';
+            });
+        }
+
+        // 局部刷新"火堆"提示行
+        function refreshCampFire() {
+            const card = document.querySelector('.camp-card');
+            if (!card) return;
+            let fire = card.querySelector('.camp-fire');
+            const pitched = card.classList.contains('pitched');
+            const text = hasCampfire()
+                ? '🔥 火还亮着，雪落进去就化了。'
+                : (pitched ? '🔥 还没有火。点下面的「生火」，让这处地方暖起来。' : '');
+            if (!text) { if (fire) fire.remove(); return; }
+            if (!fire) {
+                fire = document.createElement('div');
+                fire.className = 'camp-fire';
+                card.appendChild(fire);
+            }
+            fire.textContent = text;
+        }
+
+        // 行内提示：在营地场景下方淡入一行文字，而不是顶部弹 toast
+        function showInlineCampMsg(msg) {
+            const host = document.querySelector('.camp-scene');
+            if (!host) { showToast(msg, 3200); return; }
+            let tip = document.getElementById('campInlineMsg');
+            if (!tip) {
+                tip = document.createElement('div');
+                tip.id = 'campInlineMsg';
+                tip.className = 'camp-inline';
+                host.insertAdjacentElement('afterend', tip);
+            }
+            tip.textContent = msg;
+            tip.classList.remove('show');
+            void tip.offsetWidth;
+            tip.classList.add('show');
         }
 
         // ==================== 打卡与统计 ====================
@@ -2520,6 +2946,8 @@
                 tomatoState.startTime = now - tomatoState.elapsedFocusSeconds * 1000;
             }
             tomatoState.status = 'running';
+            // 开始专注 = 出发上路：收起营地，火也随之熄灭，下次要重新点
+            closeCampForFocus();
             if (!tomatoState.intervalId) {
                 tomatoState.intervalId = setInterval(tickTomato, 1000);
             }
@@ -2897,9 +3325,12 @@
                 case 'adventure': html = renderAdventurePanel(); break;
                 case 'cards': html = renderCardsPanel(); break;
                 case 'stats': html = renderStatsPanel(); break;
+                case 'camp': html = renderCampPanel(); break;
+                case 'settings': html = renderSettingsPanel(); break;
             }
             container.innerHTML = html;
             bindPanelEvents(tabName);
+            if (tabName === 'checkin' || tabName === 'camp') { try { syncAchievements(); } catch (e) {} }
             if (tabName === 'checkin') updateTomatoUI();
         }
 
@@ -3002,8 +3433,8 @@
             <div class="panel" style="display:flex;flex-direction:column;height:100%;">
                 <h3><span class="icon">📝</span> 每日打卡</h3>
                 <div class="input-row">
-                    <input type="text" id="taskInput" placeholder="任务名称（如：阅读、运动）" maxlength="60">
-                    <input type="number" id="durInput" class="dur-input" placeholder="分钟" min="0" max="600">
+                    <input type="text" id="taskInput" placeholder="任务名称（如：阅读、运动），回车即可打卡" maxlength="60">
+                    <input type="number" id="durInput" class="dur-input" placeholder="分钟（可空）" min="0" max="600">
                     <button class="btn btn-primary" id="btnCheckin">✅ 打卡</button>
                 </div>
                 <div class="row-actions">
@@ -3031,11 +3462,199 @@
             </div>`;
         }
 
+        // ==================== 设置页 ====================
+        function renderSettingsPanel() {
+            const on = !!displaySettings.snowfall;
+            const density = clamp(numOr(displaySettings.density, 100), 0, 100);
+            const steps = DENSITY_STEPS.map(v =>
+                `<button class="btn btn-outline btn-sm density-step ${density === v ? 'active' : ''}" data-density="${v}" ${on ? '' : 'disabled'}>${v}%</button>`
+            ).join('');
+            return `
+            <div class="panel">
+                <h3><span class="icon">⚙️</span> 设置</h3>
+
+                <div class="setting-row">
+                    <div class="setting-text">
+                        <div class="setting-name">❄️ 显示下落物</div>
+                        <div class="setting-desc">关闭后页面不再飘落雪花、灯笼、烟花等特效，落物会完全停止。</div>
+                    </div>
+                    <button class="switch ${on ? 'on' : ''}" id="snowToggle" role="switch" aria-checked="${on}"><span></span></button>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-text">
+                        <div class="setting-name">🌫️ 落物密度</div>
+                        <div class="setting-desc">按比例下调数量，只减不增，越低越安静。</div>
+                    </div>
+                    <div class="density-steps">${steps}</div>
+                </div>
+
+                <div class="setting-preview" id="snowPreview" style="display:${on ? 'block' : 'none'}">
+                    当前天气「${escHtml(adventureState.weather || '晴朗')}」下约 ${Math.max(0, Math.round((WEATHER_EFFECTS[adventureState.weather] || { count: 0 }).count * snowDensityFactor()))} 个落物
+                </div>
+
+                <hr class="panel-divider" style="margin:18px 0;">
+                <div class="setting-row">
+                    <div class="setting-text">
+                        <div class="setting-name">💾 存档</div>
+                        <div class="setting-desc">导出 / 导入存档。换设备时可用导入恢复进度。</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button class="btn btn-outline btn-sm" id="btnExport">📤 导出</button>
+                        <label class="btn btn-outline btn-sm" for="importFileSettings">📥 导入</label>
+                        <input type="file" id="importFileSettings" accept=".json" style="display:none;">
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // ==================== 露营地整页 ====================
+        function renderCampPanel() {
+            const spot = getCampSpot();
+            const lv = numOr(travelerState.tentLevel, 0);
+            const streak = calcStats().streak;
+            const pitched = campOpen;
+            const tentName = lv > 0 ? TENT_DISPLAY_NAMES[lv] : '';
+            const title = pitched ? (lv > 0 ? tentName : '扎寨 · 崖下营地') : spot.name;
+            const sub = pitched
+                ? `已在${spot.name}扎营 · 连续打卡 ${streak} 天 · 帐篷 Lv.${lv}`
+                : `尚未扎营 · 连续打卡 ${streak} 天 · 点右侧按钮扎寨`;
+            const nextMile = TENT_LEVELS.find(t => streak < t.days);
+            const progress = nextMile
+                ? `距离「${TENT_DISPLAY_NAMES[TENT_LEVELS.indexOf(nextMile) + 1]}」还差 ${nextMile.days - streak} 天`
+                : '帐篷已到最高档「传奇庇护所」';
+            const danger = campDanger();
+            const dangerScene = danger.length ? campDangerScene(danger) : '';
+            const scene = pitched
+                ? ((lv > 0
+                    ? `旅行者把${tentName}搭在${spot.name}前，帐门的帘子掀着一半。篝火在雪地上铺开一圈暖光，他把冻硬的手套架在火边，看着冰碴一点点化成水。`
+                    : `旅行者把帆布和树枝撑起来，勉强围出一小块能挡风的角落。他坐在${spot.name}里，火堆很小，但足以让手指重新有知觉。`) + (dangerScene ? ' ' + dangerScene : ''))
+                : spot.desc + (dangerScene ? ' ' + dangerScene : '');
+            const fireAlive = hasCampfire();
+            const fireText = fireAlive
+                ? '🔥 火还亮着，雪落进去就化了。'
+                : (pitched ? '🔥 还没有火。点下面的「生火」，让这处地方暖起来。' : '');
+            const now = Date.now();
+            const btn = (key) => {
+                const act = CAMP_ACTIONS[key];
+                const left = Math.max(0, Math.ceil((act.cooldown * 1000 - (now - numOr(campCooldown[key], 0))) / 1000));
+                const disabled = (!pitched && key !== 'fire') || left > 0;
+                const tip = left > 0 ? `冷却中 ${left} 秒` : (!pitched && key !== 'fire' ? '先扎寨' : '');
+                return `<button class="btn btn-outline btn-sm camp-act" data-act="${key}" ${disabled ? 'disabled' : ''} title="${tip}">${act.label}${left > 0 ? ' ·' + left + 's' : ''}</button>`;
+            };
+
+            return `
+            <div class="panel">
+                <h3><span class="icon">⛺</span> 露营地</h3>
+                <div class="camp-card ${pitched ? 'pitched' : ''}">
+                    <div class="camp-head" id="campHead">
+                        <div class="camp-icon">${pitched ? (lv > 0 ? TENT_ICONS[lv] : '🔥') : '🪨'}</div>
+                        <div class="camp-title">
+                            <h4>${escHtml(title)}</h4>
+                            <div class="camp-sub">${escHtml(sub)}</div>
+                        </div>
+                        <button class="camp-toggle" id="campToggle">${pitched ? '收起营地' : '⛺ 扎寨'}</button>
+                    </div>
+                    <div class="camp-scene">${escHtml(scene)}</div>
+                    ${danger.length ? `<div class="camp-danger">⚠️ 旅行者现在状态危险，扎寨的休息帮不上忙——先解决${danger.map(d => d === 'hunger' ? '饿' : d === 'health' ? '伤' : '冷').join('、')}的问题。</div>` : ''}
+                    ${pitched ? `<div class="camp-actions">${['fire', 'water', 'roast', 'rest', 'sleep'].map(btn).join('')}</div>` : ''}
+                    ${pitched && fireText ? `<div class="camp-fire">${fireText}</div>` : ''}
+                    <div class="camp-progress">${escHtml(progress)}</div>
+                </div>
+
+                ${renderCampGifts()}
+                <div class="camp-log-head">
+                    <h4>📖 旅行者手记</h4>
+                    <span class="camp-log-sub">翻一翻这些天留下的痕迹</span>
+                </div>
+                ${renderCampJournal()}
+            </div>`;
+        }
+
+        // 露营地里的永久赠礼（稀有成就解锁）
+        function renderCampGifts() {
+            const gifts = getEarnedGifts();
+            if (!gifts.length) return '';
+            return `
+            <div class="camp-gifts">
+                <div class="camp-gifts-title">🕯️ 营地里的东西</div>
+                ${gifts.map(g => `
+                    <div class="gift-item">
+                        <div class="gift-icon">${g.icon}</div>
+                        <div class="gift-body">
+                            <div class="gift-name">${escHtml(g.name)}</div>
+                            <div class="gift-story">${escHtml(g.story)}</div>
+                        </div>
+                    </div>`).join('')}
+            </div>`;
+        }
+
+        // 书页式日志：左侧为"日期时间轴"，右侧为这一页的文字
+        function renderCampJournal() {
+            const entries = buildJournalEntries();
+            if (!entries.length) {
+                return '<div class="book-empty">手记还是空的。完成一次打卡、生一堆火、或睡一觉，这里就会多一行字。</div>';
+            }
+            const days = {};
+            entries.forEach(e => { (days[e.date] = days[e.date] || []).push(e); });
+            const dates = Object.keys(days).sort().reverse();
+            const activeDate = journalDate && days[journalDate] ? journalDate : dates[0];
+            // 同一天里最新的排在最上面
+            const page = (days[activeDate] || []).slice().reverse();
+            const tabs = dates.map(d => {
+                const d2 = new Date(localDateToMs(d));
+                const label = `${d2.getMonth() + 1}月${d2.getDate()}日`;
+                return `<button class="book-tab ${d === activeDate ? 'active' : ''}" data-date="${d}">${label}<span>${days[d].length}</span></button>`;
+            }).join('');
+            const lines = page.map(e => `
+                <div class="book-line ${e.kind}">
+                    <div class="book-time">${escHtml(e.time)}</div>
+                    <div class="book-text">${escHtml(e.text)}</div>
+                </div>`).join('');
+            return `
+            <div class="book">
+                <div class="book-tabs">${tabs}</div>
+                <div class="book-page">
+                    <div class="book-page-head">${activeDate}</div>
+                    <div class="book-lines">${lines}</div>
+                    <div class="book-spine"></div>
+                </div>
+            </div>`;
+        }
+
+        let journalDate = '';
+        // 日志数据源：旅行者日志 + 打卡记录 + 节日掉落
+        function buildJournalEntries() {
+            const out = [];
+            const push = (date, time, text, kind) => { if (date) out.push({ date, time: time || '', text, kind: kind || 'log' }); };
+            // 旅行者日志：条目形如 "16:05 内容"
+            (travelerState.log || []).forEach(line => {
+                const m = /^(\d{2}:\d{2})\s+([\s\S]*)$/.exec(String(line));
+                if (m) push(getToday(), m[1], m[2], 'log');
+                else push(getToday(), '', String(line), 'log');
+            });
+            // 打卡记录
+            Object.keys(userData.checkins || {}).forEach(date => {
+                (userData.checkins[date] || []).forEach(c => {
+                    const t = c.timestamp ? new Date(c.timestamp * 1000).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' }) : '';
+                    push(date, t, `专注了 ${c.duration ? c.duration + ' 分钟' : '一会儿'}：${c.task || '通用'}`, 'checkin');
+                });
+            });
+            // 节日掉落
+            Object.keys(userData.festivalDrops || {}).forEach(date => {
+                const id = userData.festivalDrops[date];
+                const f = FESTIVALS.find(x => x.id === id);
+                if (f) push(date, '', `${f.icon} ${f.name}那天，带回了「${f.item}」`, 'festival');
+            });
+            return out;
+        }
+
         function renderAdventurePanel() {
             const report = getAdventureReport();
             const t = report.traveler;
             const updateTime = new Date(report.updatedAt * 1000).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' });
-            const remaining = Math.max(0, Math.ceil((ADVENTURE_REFRESH_SEC - (Date.now()/1000 - report.updatedAt)) / 60));
+            const remainSec = Math.max(0, ADVENTURE_REFRESH_SEC - (Date.now() / 1000 - numOr(report.updatedAt, Date.now() / 1000)));
+            const remaining = Math.max(0, Math.ceil(remainSec / 60));
             let bpHtml = t.backpack.length ? '<ul class="backpack-list">' + t.backpack.map((item) => {
                 const [name, , dur] = item;
                 const durability = dur || 1;
@@ -3069,7 +3688,7 @@
                 <div class="adventure-meta">
                     <span class="weather-tag" title="${escHtml(getWeatherScene(report.weather))}">☁️ ${escHtml(report.weather)}</span>
                     <span>🕒 更新：${updateTime}</span>
-                    <span>⏳ 刷新倒计时：约 ${remaining} 分钟</span>
+                    <span title="每隔 30 分钟刷新一次天气与事件">⏳ 刷新倒计时：约 ${remaining} 分钟</span>
                 </div>
                 <div style="font-size:0.75rem;color:var(--text2);margin:-4px 0 8px 0;font-style:italic;line-height:1.5;">“${escHtml(getWeatherScene(report.weather))}”</div>
                 <div class="adventure-event">🚶 ${escHtml(report.event)}</div>
@@ -3112,6 +3731,190 @@
             return `<div class="panel"><h3>🎒 我的背包</h3><p class="hint-text" style="margin-bottom:6px;">共 <b>${cards.length}</b> 种物品 · 点击「查看」阅读你与它的故事</p><div class="card-grid">${gridHtml}</div></div>`;
         }
 
+        // ==================== 成就系统 ====================
+        // 成就全部由现有数据推导，无需额外存储；新达成的成就会在判定时写入手记
+        // ==================== 成就系统 ====================
+        // 成就全部由现有数据推导；名字与描述都写成"雪原上发生过的事"，而不是冷冰冰的计数
+        // 每组最多解锁最后一个（阶梯式），避免"1 次 / 5 次"这种凑数成就
+        const ACHIEVEMENTS = [
+            // —— 出发 ——
+            { id: 'firstStep', group: 'start', icon: '👣', name: '第一步', desc: '雪地上留下第一串脚印。从这一刻起，雪原记住了你。',
+              cond: '完成第一次打卡', check: (c) => c.totalDays >= 1 },
+            { id: 'firstCamp', group: 'start', icon: '🪵', name: '一簇火苗', desc: '在崖下拢起第一堆火。火不大，但足够照亮他半个侧脸。',
+              cond: '在营地第一次生火', check: (c) => c.campFires >= 1 },
+
+            // —— 行路 ——
+            { id: 'sevenDays', group: 'road', icon: '🌙', name: '七个夜晚', desc: '连续七个夜晚，雪原都没有把你落下。',
+              cond: '连续打卡 7 天', check: (c) => c.streak >= 7 },
+            { id: 'thirtyDays', group: 'road', icon: '🧭', name: '走成路的地方', desc: '三十天过去，你踩过的那片雪已经硬了，像一条真正的路。',
+              cond: '累计打卡 30 天', check: (c) => c.totalDays >= 30 },
+            { id: 'hundredDays', group: 'road', icon: '🗻', name: '雪原的常客', desc: '一百天。连风雪都认得你的脚步声了。',
+              cond: '累计打卡 100 天', check: (c) => c.totalDays >= 100 },
+
+            // —— 专注 ——
+            { id: 'longNight', group: 'focus', icon: '🕯️', name: '一夜灯火', desc: '某一天，他坐着没动，直到油灯熬干了最后一滴。',
+              cond: '单日专注满 120 分钟', check: (c) => c.maxDayFocus >= 120 },
+            { id: 'deepWater', group: 'focus', icon: '🌊', name: '沉入水底', desc: '一天里连续专注三小时。外面的风雪好像突然安静了。',
+              cond: '单日专注满 180 分钟', check: (c) => c.maxDayFocus >= 180 },
+            { id: 'winter', group: 'focus', icon: '❄️', name: '一个冬天', desc: '累计专注满三十小时。这差不多是雪原一个冬天的长度。',
+              cond: '累计专注满 1800 分钟', check: (c) => c.totalFocus >= 1800 },
+
+            // —— 居所 ——
+            { id: 'roof', group: 'home', icon: '⛺', name: '有顶的地方', desc: '帆布和树枝撑起来的一小块地方。风还在外面，但雨雪进不来了。',
+              cond: '连续打卡 3 天，拥有第一顶帐篷', check: (c) => c.streak >= 3 },
+            { id: 'hearth', group: 'home', icon: '🏠', name: '炉火不熄', desc: '帐篷内衬了苔藓和羽毛，钻进帐篷就像钻进一个温暖的茧。',
+              cond: '帐篷升级到保暖帐篷', check: (c) => c.tentLevel >= 3 },
+            { id: 'fortress', group: 'home', icon: '🏰', name: '雪原上的家', desc: '双层防风墙，雪鸮绒内衬。外面是极夜，里面温暖如春。',
+              cond: '帐篷升到传奇庇护所', check: (c) => c.tentLevel >= 5 },
+
+            // —— 彩蛋 ——
+            { id: 'festivalFirst', group: 'egg', icon: '🎆', name: '赶上了', desc: '在某个节日里，他收到了一件只属于那一天的东西。',
+              cond: '获得任意一件节日限定物品', check: (c) => c.festivalItems >= 1 },
+            { id: 'moonlight', group: 'egg', icon: '🌕', name: '月下', desc: '中秋那晚，月光淌在雪地上，他抬头看了很久。',
+              cond: '在中秋带回「月光月饼」', check: (c) => c.hasItem('月光月饼') },
+            { id: 'termWalker', group: 'egg', icon: '🌤️', name: '与节气同行', desc: '他开始分得清小雪和大雪的区别，也记得哪一天该吃什么。',
+              cond: '获得任意一件节气限定物品', check: (c) => c.termItems >= 1 },
+            { id: 'seasonKeeper', group: 'egg', icon: '🪷', name: '一岁', desc: '立春、清明、夏至、冬至……一整年的节气，他一个都没错过。',
+              cond: '收集齐 7 件节气限定物品', check: (c) => c.termItems >= 7 },
+
+            // —— 收藏 ——
+            { id: 'collector', group: 'collect', icon: '🎒', name: '拾荒者的口袋', desc: '背包里的东西多到要按用途分门别类了。',
+              cond: '背包里同时拥有 10 种物品', check: (c) => c.cardKinds >= 10 },
+            { id: 'legendKeeper', group: 'collect', icon: '👑', name: '传说在手', desc: '他手里握着一件雪原老人只肯在火堆边低声说起的东西。',
+              cond: '获得任意一件传说物品', check: (c) => c.legendKinds >= 1 },
+            { id: 'storyteller', group: 'collect', icon: '📖', name: '故事收在行囊里', desc: '每一种东西他都记得来路——那是比物品本身更重的东西。',
+              cond: '背包里同时拥有 20 种物品', check: (c) => c.cardKinds >= 20 }
+        ];
+
+        // 稀有成就的永久赠礼：解锁后自动放进露营地，一直显示
+        const ACH_GIFTS = {
+            winter:    { icon: '🕯️', name: '长明的灯',   story: '旅行者把一盏小小的油灯挂在营地最里面的岩壁上。灯油是慢慢熬出来的，光也是——它陪着他熬过了整整一个冬天的夜晚。' },
+            fortress:  { icon: '🏰', name: '雪原上的家', story: '帐篷早就不是帐篷了，是一座小小的冰屋。门上钉着一块木牌，写着他的名字，和一个从来没有人念错过的方向。' },
+            seasonKeeper:{ icon: '🪷', name: '四时册',    story: '一本记满节气的册子，立春的嫩黄、夏至的白、大雪的灰，都夹在里面。翻到最后一页时，他发现自己是笑着的。' },
+            hundredDays:{ icon: '🪶', name: '雪狐的羽毛', story: '某一天清晨，营火边多了一根银白色的羽毛。没有脚印，没有声音，像是整片雪原悄悄送来的一句话。' },
+            storyteller:{ icon: '📚', name: '行囊里的图书馆', story: '背包里塞满了故事，每一件东西都有来路。他偶尔会一件件摆出来，像数着走过的路。' }
+        };
+        function getEarnedGifts() {
+            if (!travelerState.achievements) travelerState.achievements = {};
+            return Object.keys(ACH_GIFTS).filter(id => travelerState.achievements[id]).map(id => ({ id, ...ACH_GIFTS[id] }));
+        }
+
+        // 同一组里只算"解锁的最高一档"，避免阶梯成就重复计数
+        function getAchievementState() {
+            const ctx = buildAchievementContext();
+            const byGroup = {};
+            ACHIEVEMENTS.forEach(a => {
+                const unlocked = !!a.check(ctx);
+                if (!byGroup[a.group] || unlocked) byGroup[a.group] = byGroup[a.group] || { unlocked: false, top: null };
+                if (unlocked) byGroup[a.group] = { unlocked: true, top: a.id };
+            });
+            return ACHIEVEMENTS.map(a => {
+                const g = byGroup[a.group];
+                const isTop = g && g.top === a.id;
+                return { ...a, unlocked: isTop, capped: !!(g && g.top && g.top !== a.id && a.check(ctx)) };
+            });
+        }
+
+        function buildAchievementContext() {
+            const stats = calcStats();
+            const checkins = userData.checkins || {};
+            let totalFocus = 0, maxDayFocus = 0;
+            Object.keys(checkins).forEach(d => {
+                const sum = (checkins[d] || []).reduce((a, e) => a + numOr(e && e.duration, 0), 0);
+                totalFocus += sum;
+                if (sum > maxDayFocus) maxDayFocus = sum;
+            });
+            const festItems = Object.keys(FESTIVAL_ITEMS);
+            const termIds = TERM_ITEM_IDS;
+            const hasItem = (name) => userData.cards.some(c => c[0] === name && numOr(c[2], 0) > 0) || travelerState.backpack.some(b => b[0] === name);
+            const owned = new Set(userData.cards.filter(c => numOr(c[2], 0) > 0).map(c => c[0]));
+            travelerState.backpack.forEach(b => owned.add(b[0]));
+            // 传说物品（稀有度为"传说"且已拥有）
+            let legendCount = 0;
+            Object.keys(CARD_POOL).forEach(r => {
+                if (r !== '传说') return;
+                (CARD_POOL[r] || []).forEach(it => { if (owned.has(it[0])) legendCount++; });
+            });
+            let festivalItems = 0, termItems = 0;
+            festItems.forEach(name => {
+                if (!owned.has(name)) return;
+                const f = FESTIVALS.find(x => x.item === name);
+                if (f && termIds.has(f.id)) termItems++; else festivalItems++;
+            });
+            return {
+                totalDays: stats.total,
+                streak: stats.streak,
+                tentLevel: numOr(travelerState.tentLevel, 0),
+                festivalItems, termItems,
+                maxDayFocus, totalFocus,
+                cardKinds: userData.cards.filter(c => numOr(c[2], 0) > 0).length,
+                legendKinds: legendCount,
+                campFires: numOr(travelerState.campFires, 0),
+                hasItem
+            };
+        }
+
+        // 新达成的成就写入手记（只写一次）
+        function syncAchievements() {
+            if (!travelerState.achievements) travelerState.achievements = {};
+            let changed = false;
+            getAchievementState().forEach(a => {
+                if (a.unlocked && !travelerState.achievements[a.id]) {
+                    travelerState.achievements[a.id] = getToday();
+                    const gift = ACH_GIFTS[a.id];
+                    pushTravelerLog(`${nowTimeStr()} ${a.icon} 达成成就「${a.name}」——${a.desc}${gift ? ' 露营地多了' + gift.icon + '「' + gift.name + '」' : ''}`);
+                    changed = true;
+                }
+            });
+            if (changed) forceSaveAll();
+            return changed;
+        }
+
+        const ACH_GROUPS = [
+            { key: 'start', label: '出发' },
+            { key: 'road', label: '行路' },
+            { key: 'focus', label: '专注' },
+            { key: 'home', label: '居所' },
+            { key: 'egg', label: '彩蛋' },
+            { key: 'collect', label: '收藏' }
+        ];
+
+        function renderAchievementsSection() {
+            const list = getAchievementState();
+            const got = list.filter(a => a.unlocked).length;
+            const pct = Math.round(got / list.length * 100);
+            const sections = ACH_GROUPS.map(g => {
+                const items = list.filter(a => a.group === g.key);
+                if (!items.length) return '';
+                const cards = items.map(a => {
+                    const cls = a.unlocked ? 'unlocked' : (a.capped ? 'capped' : 'locked');
+                    const icon = a.unlocked ? a.icon : (a.capped ? '✅' : '🔒');
+                    const tip = a.unlocked ? a.desc : (a.capped ? '已达成更高一档' : '条件：' + a.cond);
+                    return `<div class="ach-item ${cls}" data-ach="${a.id}" title="${escHtml(tip)}">
+                        <div class="ach-icon">${icon}</div>
+                        <div class="ach-name">${escHtml(a.name)}</div>
+                        <div class="ach-cond">${a.unlocked ? escHtml(a.cond) : (a.capped ? '已达成更高一档' : escHtml(a.cond))}</div>
+                        ${ACH_GIFTS[a.id] ? `<div class="ach-gift">${ACH_GIFTS[a.id].icon} ${escHtml(ACH_GIFTS[a.id].name)}</div>` : ''}
+                    </div>`;
+                }).join('');
+                return `<div class="ach-group"><div class="ach-group-title">${g.label}</div><div class="ach-grid">${cards}</div></div>`;
+            }).join('');
+            return `
+            <div class="ach-head">
+                <h3>🏅 成就</h3>
+                <span class="ach-progress">已解锁 ${got} / ${list.length} · ${pct}%</span>
+            </div>
+            <div class="ach-bar"><div class="ach-bar-fill" style="width:${pct}%"></div></div>
+            ${sections}`;
+        }
+
+        // 当天节日主题是不是"今天刚解锁的"（用于提示节日限定解锁）
+        function isNewThemeToday() {
+            const fest = getActiveFestival();
+            if (!fest) return false;
+            return userData.themeUnlockDay && userData.themeUnlockDay[fest.theme] === getToday();
+        }
+
         function renderStatsPanel() {
             const stats = calcStats();
             let tasksHtml = '';
@@ -3132,21 +3935,17 @@
             const fest = getActiveFestival();
             return `
             <div class="panel">
-                <h3>📊 历史累计统计</h3>
+                <h3>📊 统计与成就</h3>
                 <p style="font-size:0.9rem;margin-bottom:4px;">
                     📅 总打卡天数：<b>${stats.total}</b> 天 | 🔥 连续打卡：<b>${stats.streak}</b> 天 | ⏱ 今日专注：<b>${todayDur}</b> 分钟
                 </p>
                 <p class="hint-text" style="margin-bottom:8px;">🎒 背包物品：<b>${userData.cards.filter(c => numOr(c[2], 0) > 0).length}</b> 种 · 旅行者行囊：<b>${(travelerState.backpack || []).length}</b>/10</p>
                 ${tasksHtml}
                 ${stats.streak >= 7 ? '<p style="color:var(--gold);">🌟 连续一周打卡达成！雪原的精灵为你歌唱！</p>' : ''}
-                ${fest ? `<p style="color:var(--accent);font-size:0.82rem;">🎉 今日彩蛋「${fest.name}」：${fest.desc}</p>` : ''}
-                <!-- 存档管理 -->
-                <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <button class="btn btn-outline btn-sm" id="btnExport">📤 导出存档</button>
-                    <label class="btn btn-outline btn-sm" for="importFileStats">📥 导入存档</label>
-                    <input type="file" id="importFileStats" accept=".json" style="display:none;">
-                    <button class="btn btn-outline btn-sm" id="btnResetTheme">🎨 重置主题为经典</button>
-                </div>
+                ${fest ? `<p style="color:var(--accent);font-size:0.82rem;">🎉 今日彩蛋「${fest.name}」：${fest.desc.split(' · ')[0]}${isNewThemeToday ? ' · 解锁了新主题「' + THEME_NAMES[fest.theme] + '」' : ''}</p>` : ''}
+                <hr class="panel-divider" style="margin:16px 0 12px;">
+                ${renderAchievementsSection()}
+                <p class="hint-text" style="margin-top:12px;">💾 存档导入导出已移到「⚙️ 设置」页。</p>
             </div>`;
         }
 
@@ -3177,9 +3976,16 @@
                     updateTravelerBar();
                 };
                 document.getElementById('btnCheckin')?.addEventListener('click', doCheckin);
-                // 回车即可打卡
-                document.getElementById('taskInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doCheckin(); } });
-                document.getElementById('durInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doCheckin(); } });
+                // 回车即提交：任务名 / 时长任一输入框按回车都会打卡，完成后光标回到任务名
+                ['taskInput', 'durInput'].forEach((id) => {
+                    document.getElementById(id)?.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' && !e.isComposing) {
+                            e.preventDefault();
+                            doCheckin();
+                            setTimeout(() => document.getElementById('taskInput')?.focus(), 0);
+                        }
+                    });
+                });
 
                 document.getElementById('btnClearAll')?.addEventListener('click', () => {
                     const cnt = clearTodayCheckins();
@@ -3281,6 +4087,51 @@
                     if (e.key === 'Enter') { e.preventDefault(); startTomato(); }
                 });
             }
+            if (tabName === 'settings') {
+                document.getElementById('snowToggle')?.addEventListener('click', () => {
+                    displaySettings.snowfall = !displaySettings.snowfall;
+                    saveDisplaySettings();
+                    applySnowSettings();
+                    renderPanel('settings');
+                });
+                document.querySelectorAll('.density-step').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        displaySettings.density = clamp(parseInt(btn.dataset.density, 10) || 0, 0, 100);
+                        saveDisplaySettings();
+                        applySnowSettings();
+                        renderPanel('settings');
+                    });
+                });
+                document.getElementById('btnExport')?.addEventListener('click', exportSave);
+                document.getElementById('importFileSettings')?.addEventListener('change', function (e) {
+                    if (e.target.files && e.target.files.length > 0) { importSave(e.target.files[0]); e.target.value = ''; }
+                });
+            }
+            if (tabName === 'camp') {
+                document.getElementById('campToggle')?.addEventListener('click', (e) => { e.stopPropagation(); setCampOpen(!campOpen); });
+                document.getElementById('campHead')?.addEventListener('click', (e) => { if (e.target.closest('button')) return; setCampOpen(!campOpen); });
+                document.querySelectorAll('.camp-act').forEach(btn => {
+                    btn.addEventListener('click', (e) => { e.stopPropagation(); doCampAction(btn.dataset.act); });
+                });
+                document.querySelectorAll('.book-tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        journalDate = tab.dataset.date;
+                        const host = document.querySelector('.book');
+                        if (host) host.outerHTML = renderCampJournal();
+                        document.querySelectorAll('.book-tab').forEach(t => t.classList.toggle('active', t.dataset.date === journalDate));
+                    });
+                });
+            }
+            if (tabName === 'adventure') {
+                document.getElementById('campToggle')?.addEventListener('click', (e) => { e.stopPropagation(); setCampOpen(!campOpen); });
+                document.getElementById('campHead')?.addEventListener('click', (e) => { if (e.target.closest('button')) return; setCampOpen(!campOpen); });
+                document.querySelectorAll('.camp-act').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        doCampAction(btn.dataset.act);
+                    });
+                });
+            }
             if (tabName === 'cards') {
                 document.querySelectorAll('.view-card-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -3303,16 +4154,15 @@
                 });
             }
             if (tabName === 'stats') {
-                document.getElementById('btnExport')?.addEventListener('click', exportSave);
-                document.getElementById('importFileStats')?.addEventListener('change', function(e) {
-                    if (e.target.files && e.target.files.length > 0) {
-                        importSave(e.target.files[0]);
-                        e.target.value = '';
-                    }
-                });
-                document.getElementById('btnResetTheme')?.addEventListener('click', () => {
-                    applyTheme('classic');
-                    showToast('🎨 已切换回经典极光蓝');
+                // 进入统计页时刷新成就，新达成的会写进手记
+                syncAchievements();
+                // 成就卡片点击：弹出说明
+                document.querySelectorAll('.ach-item').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const id = el.dataset.ach;
+                        const a = ACHIEVEMENTS.find(x => x.id === id);
+                        if (a) showToast(a.icon + ' ' + a.name + '：' + (a.unlocked ? a.desc : '条件：' + a.cond), 3600);
+                    });
                 });
             }
         }
@@ -3332,7 +4182,10 @@
             const fest = getActiveFestival();
             const festFx = fest ? FESTIVAL_EFFECTS[fest.id] : null;
             const fx = festFx ? { ...effect, ...festFx } : effect;
-            if (!(fx.count > 0)) return; // 晴朗天气无雪花
+            // 按设置缩放落物数量（关闭时直接不生成）
+            const density = snowDensityFactor();
+            if (!(fx.count > 0) || density <= 0) return; // 晴朗天气 / 已关闭落物
+            fx.count = Math.max(1, Math.round(fx.count * density));
 
             const flakes = fx.glyphs ? fx.glyphs.slice() : ['❄', '❅', '❆', '✦', '•', '·'];
             if (fx.hail) {
@@ -3451,6 +4304,7 @@
 
         function init() {
             migrateSaveData();
+            campOpen = !!travelerState.campOpen;
             updateTravelerState(Date.now() / 1000);
             forceSaveAll();
             // 恢复上次使用的主题（未解锁则回落到经典）
