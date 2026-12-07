@@ -453,6 +453,11 @@
         .density-step.active { background: rgba(240,192,64,.18); border-color: rgba(240,192,64,.6); color: var(--gold); }
         .density-step:disabled { opacity: .4; cursor: not-allowed; }
         .setting-preview { margin-top: 10px; font-size: .74rem; color: var(--text2); }
+        .chime-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+        .chime-style { flex: 0 0 auto; }
+        .chime-style.active { background: rgba(240,192,64,.18); border-color: rgba(240,192,64,.6); color: var(--gold); }
+        .chime-style:disabled, #chimeVolume:disabled { opacity: .4; cursor: not-allowed; }
+        #chimeVolume { width: 110px; accent-color: var(--accent); }
 
         /* ===== 露营地 · 书页手记 ===== */
         .camp-gifts { margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(240,192,64,.32); background: rgba(240,192,64,.06); }
@@ -3080,6 +3085,66 @@
             saveTomatoState();
         }
 
+        // ==================== 结束铃声 ====================
+        // 用 Web Audio 现场合成，不需要外部音频文件；首次需用户点击过页面才能发声（浏览器限制）
+        let audioCtx = null;
+        function getAudioCtx() {
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return null;
+                    audioCtx = new AC();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            } catch (e) { return null; }
+        }
+        // 播放一串音符：[[频率, 开始秒, 时长秒], ...]
+        function playToneSequence(notes, volume) {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const vol = numOr(volume, 0.6);
+            const t0 = ctx.currentTime + 0.02;
+            notes.forEach(([freq, at, dur]) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                const start = t0 + at;
+                const end = start + dur;
+                gain.gain.setValueAtTime(0, start);
+                gain.gain.linearRampToValueAtTime(vol * 0.35, start + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, end);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(start);
+                osc.stop(end + 0.05);
+            });
+        }
+        // 铃声方案：完整结束 / 短促提醒 / 关闭
+        const CHIME_STYLES = {
+            chime: { name: '清脆钟声', notes: [[1046.5, 0, 0.9], [1318.5, 0.18, 0.9], [1568.0, 0.36, 1.2], [2093.0, 0.62, 1.4]] },
+            bell: { name: '低沉铃铛', notes: [[523.3, 0, 1.2], [659.3, 0.25, 1.0], [784.0, 0.5, 1.4]] },
+            soft: { name: '轻声提示', notes: [[880.0, 0, 0.5], [1174.7, 0.16, 0.7]] }
+        };
+        let chimeSettings = Object.assign({ enabled: true, style: 'chime', volume: 60 }, loadJSON('kaka_chime_settings', {}));
+        function saveChimeSettings() { saveJSON('kaka_chime_settings', chimeSettings); }
+
+        function playFinishChime() {
+            if (!chimeSettings.enabled) return;
+            const st = CHIME_STYLES[chimeSettings.style] || CHIME_STYLES.chime;
+            playToneSequence(st.notes, clamp(numOr(chimeSettings.volume, 60), 0, 100) / 100);
+        }
+        // 预览试听
+        function previewChime() {
+            const st = CHIME_STYLES[chimeSettings.style] || CHIME_STYLES.chime;
+            playToneSequence(st.notes, clamp(numOr(chimeSettings.volume, 60), 0, 100) / 100);
+        }
+        // 页面第一次点击时解锁音频（移动端必须）
+        document.addEventListener('pointerdown', function unlockAudio() {
+            getAudioCtx();
+        }, { once: true });
+
         function stopTomato(record = true) {
             if (tomatoState.status === 'idle') return;
             const realElapsed = tomatoElapsedNow();
@@ -3142,6 +3207,8 @@
 
             resetTomatoState(realElapsed);
             if (msg) showToast(msg, realElapsed >= 60 ? 4200 : 2500);
+            // 正常完成（满 1 分钟）才响铃，中途放弃不响
+            if (realElapsed >= 60) playFinishChime();
 
             if (realElapsed >= 60) {
                 updateTravelerBar();
@@ -3614,6 +3681,27 @@
                         <div class="setting-desc">按比例下调数量，只减不增，越低越安静。</div>
                     </div>
                     <div class="density-steps">${steps}</div>
+                </div>
+
+                <hr class="panel-divider" style="margin:14px 0;">
+                <div class="setting-row">
+                    <div class="setting-text">
+                        <div class="setting-name">🔔 结束铃声</div>
+                        <div class="setting-desc">番茄钟正常完成时响一声，中途放弃不响。</div>
+                    </div>
+                    <button class="switch ${chimeSettings.enabled ? 'on' : ''}" id="chimeToggle" role="switch" aria-checked="${chimeSettings.enabled}"><span></span></button>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-text">
+                        <div class="setting-name">🎵 铃声与音量</div>
+                        <div class="setting-desc">音量 ${clamp(numOr(chimeSettings.volume, 60), 0, 100)}%</div>
+                    </div>
+                    <div class="chime-controls">
+                        ${Object.keys(CHIME_STYLES).map(k => `<button class="btn btn-outline btn-sm chime-style ${chimeSettings.style === k ? 'active' : ''}" data-style="${k}" ${chimeSettings.enabled ? '' : 'disabled'}>${CHIME_STYLES[k].name}</button>`).join('')}
+                        <input type="range" id="chimeVolume" min="0" max="100" step="10" value="${clamp(numOr(chimeSettings.volume, 60), 0, 100)}" ${chimeSettings.enabled ? '' : 'disabled'}>
+                        <button class="btn btn-outline btn-sm" id="chimeTest" ${chimeSettings.enabled ? '' : 'disabled'}>试听</button>
+                    </div>
                 </div>
 
                 <div class="setting-preview" id="snowPreview" style="display:${on ? 'block' : 'none'}">
@@ -4242,6 +4330,33 @@
                 });
                 document.getElementById('btnExport')?.addEventListener('click', exportSave);
                 document.getElementById('btnResetSave')?.addEventListener('click', resetSave);
+
+                // ---- 结束铃声 ----
+                document.getElementById('chimeToggle')?.addEventListener('click', () => {
+                    chimeSettings.enabled = !chimeSettings.enabled;
+                    saveChimeSettings();
+                    renderPanel('settings');
+                });
+                document.querySelectorAll('.chime-style').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        chimeSettings.style = btn.dataset.style;
+                        saveChimeSettings();
+                        previewChime();
+                        renderPanel('settings');
+                    });
+                });
+                const volEl = document.getElementById('chimeVolume');
+                if (volEl) {
+                    volEl.addEventListener('input', () => {
+                        chimeSettings.volume = clamp(parseInt(volEl.value, 10) || 0, 0, 100);
+                    });
+                    volEl.addEventListener('change', () => {
+                        saveChimeSettings();
+                        previewChime();
+                        renderPanel('settings');
+                    });
+                }
+                document.getElementById('chimeTest')?.addEventListener('click', previewChime);
                 document.getElementById('importFileSettings')?.addEventListener('change', function (e) {
                     if (e.target.files && e.target.files.length > 0) { importSave(e.target.files[0]); e.target.value = ''; }
                 });
