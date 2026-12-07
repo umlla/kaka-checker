@@ -477,7 +477,9 @@
         .book-page { position: relative; padding: 16px 22px 22px 34px; min-height: 200px; background-image: linear-gradient(90deg, rgba(0,0,0,.28) 0, rgba(0,0,0,.28) 22px, transparent 22px), repeating-linear-gradient(180deg, transparent 0, transparent 27px, rgba(240,192,64,.07) 27px, rgba(240,192,64,.07) 28px); }
         .book-spine { position: absolute; left: 22px; top: 0; bottom: 0; width: 1px; background: rgba(240,192,64,.35); box-shadow: 0 0 8px rgba(240,192,64,.25); }
         .book-page-head { font-size: .78rem; color: var(--gold); letter-spacing: .08em; margin-bottom: 10px; font-family: 'Georgia', serif; }
-        .book-lines { display: flex; flex-direction: column; gap: 9px; }
+        .book-lines { display: flex; flex-direction: column; gap: 9px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+        .book-count { margin-left: 10px; font-size: .66rem; color: var(--text2); letter-spacing: 0; }
+        .book-more { margin-top: 10px; font-size: .7rem; color: #64748b; font-style: italic; }
         .book-line { display: flex; gap: 12px; font-size: .82rem; line-height: 1.7; }
         .book-time { flex: 0 0 42px; color: #8a7350; font-variant-numeric: tabular-nums; font-size: .72rem; padding-top: 2px; }
         .book-text { flex: 1; color: #d8cbb4; }
@@ -1280,9 +1282,13 @@
             return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Shanghai' });
         }
         // 将一条日志压入旅行者日志，并保持长度不超过 10
+        // 日志上限：存储层只留最近 60 条，界面每页最多显示 20 条
+        const LOG_KEEP = 60;
+        const LOG_PAGE = 20;
+
         function pushTravelerLog(entry) {
             travelerState.log.push(entry);
-            if (travelerState.log.length > 10) travelerState.log = travelerState.log.slice(-10);
+            if (travelerState.log.length > LOG_KEEP) travelerState.log = travelerState.log.slice(-LOG_KEEP);
         }
 
         const LS_KEYS = { userData:'kaka_user_data', traveler:'kaka_traveler_state', adventure:'kaka_adventure_state' };
@@ -2047,6 +2053,12 @@
             if (effect.durability !== undefined) return effect.onUse || {};
             const out = {};
             ['health', 'hunger', 'mood', 'temp'].forEach(k => { if (effect[k] !== undefined) out[k] = effect[k]; });
+            // 同一天内：时间晚的在上；时间相同按写入先后倒序（最后一条永远在最上面）
+            out.sort((a, b) => {
+                if (a.date !== b.date) return b.date.localeCompare(a.date);
+                if (a.time !== b.time) return (b.time || '').localeCompare(a.time || '');
+                return b._seq - a._seq;
+            });
             return out;
         }
 
@@ -3618,7 +3630,9 @@
             const dates = Object.keys(days).sort().reverse();
             const activeDate = journalDate && days[journalDate] ? journalDate : dates[0];
             // 同一天里最新的排在最上面
-            const page = (days[activeDate] || []).slice().reverse();
+            const allPage = (days[activeDate] || []).slice().reverse();
+            const page = allPage.slice(0, LOG_PAGE);
+            const hidden = Math.max(0, allPage.length - page.length);
             const tabs = dates.map(d => {
                 const d2 = new Date(localDateToMs(d));
                 const label = `${d2.getMonth() + 1}月${d2.getDate()}日`;
@@ -3633,8 +3647,9 @@
             <div class="book">
                 <div class="book-tabs">${tabs}</div>
                 <div class="book-page">
-                    <div class="book-page-head">${activeDate}</div>
+                    <div class="book-page-head">${activeDate}${allPage.length > LOG_PAGE ? `<span class="book-count">显示最近 ${LOG_PAGE} 条 / 共 ${allPage.length} 条</span>` : ''}</div>
                     <div class="book-lines">${lines}</div>
+                    ${hidden ? `<div class="book-more">还有 ${hidden} 条更早的记录，换一天的书签看看</div>` : ''}
                     <div class="book-spine"></div>
                 </div>
             </div>`;
@@ -3644,7 +3659,11 @@
         // 日志数据源：旅行者日志 + 打卡记录 + 节日掉落
         function buildJournalEntries() {
             const out = [];
-            const push = (date, time, text, kind) => { if (date) out.push({ date, time: time || '', text, kind: kind || 'log' }); };
+            let seq = 0;
+            const push = (date, time, text, kind, ts) => {
+                if (!date) return;
+                out.push({ date, time: time || '', text, kind: kind || 'log', _ts: numOr(ts, 0), _seq: seq++ });
+            };
             // 旅行者日志：条目形如 "16:05 内容"
             (travelerState.log || []).forEach(line => {
                 const m = /^(\d{2}:\d{2})\s+([\s\S]*)$/.exec(String(line));
@@ -3693,8 +3712,9 @@
 
             let logHtml = '';
             if (Array.isArray(t.log) && t.log.length) {
-                logHtml = '<div style="margin-top:10px;"><span style="font-size:0.8rem;color:var(--text2);">📜 旅行者日志：</span><ul class="checkin-list">';
-                for (const entry of t.log.slice(-5)) logHtml += `<li style="font-size:0.75rem;color:var(--text2);">${escHtml(entry)}</li>`;
+                const logShown = t.log.slice(-5).reverse();
+                logHtml = `<div style="margin-top:10px;"><span style="font-size:0.8rem;color:var(--text2);">📜 旅行者日志（最新在上，共 ${t.log.length} 条，显示最近 ${logShown.length} 条）：</span><ul class="checkin-list">`;
+                for (const entry of logShown) logHtml += `<li style="font-size:0.75rem;color:var(--text2);">${escHtml(entry)}</li>`;
                 logHtml += '</ul></div>';
             }
             const fest = getActiveFestival();
