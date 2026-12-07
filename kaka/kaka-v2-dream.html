@@ -3248,6 +3248,18 @@
         }
 
         // ==================== 存档导入导出 ====================
+        // 重置存档：清空所有游戏数据，回到第一天
+        function resetSave() {
+            if (!confirm('确定要重置存档吗？\n\n打卡记录、背包、成就、日志、旅行者状态都会清空，无法恢复。\n建议先点「导出」备份一份。')) return;
+            if (!confirm('真的要重新开始吗？这是最后一次确认。')) return;
+            try {
+                Object.values(LS_KEYS).forEach(k => localStorage.removeItem(k));
+                ['kaka_unlocked_themes', 'kaka_theme', 'kaka_display_settings', 'kaka_tomato_state', 'kaka_cloud_auto', 'kaka_cloud_last'].forEach(k => localStorage.removeItem(k));
+            } catch (e) { /* 忽略 */ }
+            showToast('🗑 存档已重置，正在重新开始…', 1600);
+            setTimeout(() => location.reload(), 700);
+        }
+
         function exportSave() {
             const saveData = {
                 userData: userData,
@@ -3598,6 +3610,7 @@
                         <button class="btn btn-outline btn-sm" id="btnExport">📤 导出</button>
                         <label class="btn btn-outline btn-sm" for="importFileSettings">📥 导入</label>
                         <input type="file" id="importFileSettings" accept=".json" style="display:none;">
+                        <button class="btn btn-outline btn-sm" id="btnResetSave" style="color:#e07a7a;border-color:rgba(224,122,122,.5);">🗑 重置存档</button>
                     </div>
                 </div>
             </div>`;
@@ -4208,6 +4221,7 @@
                     });
                 });
                 document.getElementById('btnExport')?.addEventListener('click', exportSave);
+                document.getElementById('btnResetSave')?.addEventListener('click', resetSave);
                 document.getElementById('importFileSettings')?.addEventListener('change', function (e) {
                     if (e.target.files && e.target.files.length > 0) { importSave(e.target.files[0]); e.target.value = ''; }
                 });
