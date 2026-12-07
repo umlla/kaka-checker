@@ -2806,7 +2806,8 @@
 
         function drawByProbability(ownedNames) {
             const r = Math.random();
-            const prefer = r >= 0.95 ? '传说' : r >= 0.7 ? '稀有' : '普通';
+            // 传说 2%，稀有 13%，其余普通
+            const prefer = r >= 0.98 ? '传说' : r >= 0.85 ? '稀有' : '普通';
             return drawCard(ownedNames, prefer);
         }
 
@@ -3171,11 +3172,14 @@
                 if (minutes >= 15) {
                     const slotCount = Math.min(Math.floor(minutes / 30) + 1, 4);
                     for (let i = 0; i < slotCount; i++) {
+                        // 掉率：普通为主；45 分钟以上才可能出稀有/传说，且概率压低
                         let preferRarity = '普通';
                         if (minutes >= 45) {
                             const rand = Math.random();
-                            if (rand < 0.1) preferRarity = '传说';
-                            else if (rand < 0.3) preferRarity = '稀有';
+                            if (rand < 0.03) preferRarity = '传说';        // 3%
+                            else if (rand < 0.15) preferRarity = '稀有';   // 12%
+                        } else if (minutes >= 30) {
+                            if (Math.random() < 0.06) preferRarity = '稀有'; // 30 分钟档 6% 稀有，无传说
                         }
                         if (preferRarity === '普通') {
                             const item = dropCommonItem();
@@ -4068,11 +4072,10 @@
             const hasItem = (name) => userData.cards.some(c => c[0] === name && numOr(c[2], 0) > 0) || travelerState.backpack.some(b => b[0] === name);
             const owned = new Set(userData.cards.filter(c => numOr(c[2], 0) > 0).map(c => c[0]));
             travelerState.backpack.forEach(b => owned.add(b[0]));
-            // 传说物品（稀有度为"传说"且已拥有）
+            // 传说物品：CARD_POOL 和 DROP_POOL 里的"传说"都要算
             let legendCount = 0;
-            Object.keys(CARD_POOL).forEach(r => {
-                if (r !== '传说') return;
-                (CARD_POOL[r] || []).forEach(it => { if (owned.has(it[0])) legendCount++; });
+            [CARD_POOL, DROP_POOL].forEach(pool => {
+                (pool['传说'] || []).forEach(it => { if (owned.has(it[0])) legendCount++; });
             });
             let festivalItems = 0, termItems = 0;
             festItems.forEach(name => {
