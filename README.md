@@ -51,9 +51,17 @@
 
 ---
 
+## 🥔 DLC：火星救援
+
+👉 在线体验：https://umlla.github.io/kaka-checker/mars-dlc/
+
+---
+
 ## 技术
 
 单文件 HTML（`index.html`），无框架、无构建、无后端。数据存在浏览器 localStorage。
+
+DLC 同样是一个单文件（`docs/mars-dlc/index.html`），`docs/index.html` 是它的入口页。
 
 ---
 
