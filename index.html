@@ -500,8 +500,17 @@
         }
         .camp-card.pitched { border-color: rgba(240,192,64,.45); box-shadow: 0 0 24px rgba(240,192,64,.12); }
         .camp-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-        .camp-head .camp-icon { font-size: 1.6rem; transition: transform .3s; }
-        .camp-card.pitched .camp-head .camp-icon { transform: scale(1.08); }
+        .camp-head .camp-icon { font-size: 1.6rem; transition: transform .3s, filter .3s, opacity .3s; }
+        .camp-head .camp-icon.no-camp { opacity: .75; filter: grayscale(.6); }
+        .camp-head .camp-icon.no-fire { opacity: .6; filter: grayscale(1) brightness(.85); }
+        .camp-head .camp-icon.has-fire {
+            filter: drop-shadow(0 0 10px rgba(255,150,60,.85)) drop-shadow(0 0 22px rgba(255,90,30,.45));
+            animation: campFirePulse 1.6s ease-in-out infinite;
+        }
+        @keyframes campFirePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
         .camp-head .camp-title { flex: 1; min-width: 0; }
         .camp-head .camp-title h4 { font-size: .95rem; margin: 0; color: var(--text); }
         .camp-head .camp-title .camp-sub { font-size: .7rem; color: var(--text2); margin-top: 2px; }
@@ -2654,6 +2663,7 @@
             // 只刷新数值条、火堆提示与按钮冷却，不重绘整页，避免闪动
             updateTravelerBar();
             refreshCampFire();
+            refreshCampIcon();
             refreshCampButtons();
         }
 
@@ -2673,6 +2683,21 @@
                 btn.textContent = act.label + (left > 0 ? ' ·' + left + 's' : '');
                 btn.title = left > 0 ? `冷却中 ${left} 秒` : '';
             });
+        }
+
+        // 局部刷新左上角图标与状态文字
+        function refreshCampIcon() {
+            const icon = document.querySelector('.camp-icon');
+            if (icon) {
+                const pitched = campOpen;
+                const alive = hasCampfire();
+                icon.textContent = pitched ? (alive ? '🔥' : '🏕️') : '🪨';
+                icon.className = 'camp-icon ' + (pitched ? (alive ? 'has-fire' : 'no-fire') : 'no-camp');
+            }
+            const sub = document.querySelector('.camp-sub');
+            if (sub && campOpen) {
+                sub.textContent = sub.textContent.replace(/ · (🔥 火已生起|未生火)$/, '') + ' · ' + (hasCampfire() ? '🔥 火已生起' : '未生火');
+            }
         }
 
         // 局部刷新"火堆"提示行
@@ -3784,10 +3809,10 @@
                 <h3><span class="icon">⛺</span> 露营地</h3>
                 <div class="camp-card ${pitched ? 'pitched' : ''}">
                     <div class="camp-head" id="campHead">
-                        <div class="camp-icon">${pitched ? (lv > 0 ? TENT_ICONS[lv] : '🔥') : '🪨'}</div>
+                        <div class="camp-icon ${pitched ? (fireAlive ? 'has-fire' : 'no-fire') : 'no-camp'}">${pitched ? (fireAlive ? '🔥' : '🏕️') : '🪨'}</div>
                         <div class="camp-title">
                             <h4>${escHtml(title)}</h4>
-                            <div class="camp-sub">${escHtml(sub)}</div>
+                            <div class="camp-sub">${escHtml(sub)}${pitched ? ' · ' + (fireAlive ? '🔥 火已生起' : '未生火') : ''}</div>
                         </div>
                         <button class="camp-toggle" id="campToggle">${pitched ? '收起营地' : '⛺ 扎寨'}</button>
                     </div>
