@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#140d0a">
+    <title>卡卡查克 · 火星救援 DLC</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥔</text></svg>">
+    <style>
+        :root { --bg:#140d0a; --fg:#efe2d2; --muted:#b9a08c; --gold:#f2c14e; --accent:#ff8a3d; }
+        * { box-sizing: border-box; }
+        body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+            font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif; color:var(--fg);
+            background: radial-gradient(ellipse 70% 50% at 50% 110%, rgba(214,112,62,.45), transparent 70%), #140d0a; }
+        .card { max-width:560px; width:100%; padding:32px 28px; border-radius:18px;
+            background:rgba(255,214,180,.06); border:1px solid rgba(255,200,160,.18); box-shadow:0 20px 60px rgba(0,0,0,.5); }
+        .badge { display:inline-block; font-size:.72rem; letter-spacing:.18em; color:var(--gold);
+            border:1px solid rgba(242,193,78,.5); border-radius:999px; padding:3px 12px; margin-bottom:14px; }
+        h1 { font-size:1.8rem; margin:0 0 6px; background:linear-gradient(135deg,#ffd9a8,#ff8a3d 55%,#e2562e);
+            -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+        p { color:var(--muted); line-height:1.85; font-size:.92rem; margin:0 0 12px; }
+        .btn { display:inline-block; margin-top:10px; padding:11px 22px; border-radius:10px; font-weight:700; text-decoration:none;
+            color:#2a1606; background:linear-gradient(135deg,#d8a63a,#f2c14e); box-shadow:0 4px 18px rgba(242,193,78,.3); }
+        .btn.ghost { color:var(--fg); background:transparent; border:1px solid rgba(255,200,160,.3); margin-left:8px; box-shadow:none; }
+        ul { color:var(--muted); font-size:.86rem; line-height:1.9; padding-left:20px; margin:10px 0 4px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <span class="badge">DLC</span>
+        <h1>🥔 卡卡查克 · 火星救援</h1>
+        <p>同一个番茄钟，换了一片荒原：火星。专注超过 15 分钟就挖到土豆，每天凌晨 4 点结算口粮；火星车开过平原、陨石坑和沙暴，见闻会随着专注时长一句句攒出来。</p>
+        <ul>
+            <li>土豆按分钟结算，断一天危急、断两天危机</li>
+            <li>火星车内部：太阳能板、氧气发生器、水循环、加热器都按现实时间运转</li>
+            <li>NASA 实景背景、六位乘员或自定义求生者</li>
+        </ul>
+        <a class="btn" href="./mars-dlc/">进入火星</a>
+        <a class="btn ghost" href="../">回到雪原</a>
+    </div>
+</body>
+</html>
