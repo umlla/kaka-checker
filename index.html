@@ -3834,7 +3834,9 @@
             }
             const days = {};
             entries.forEach(e => { (days[e.date] = days[e.date] || []).push(e); });
-            const dates = Object.keys(days).sort().reverse();
+            // 只保留最近 3 天的书签
+            const allDates = Object.keys(days).sort().reverse();
+            const dates = allDates.slice(0, JOURNAL_DAYS);
             const activeDate = journalDate && days[journalDate] ? journalDate : dates[0];
             // entries 已按"最新在前"排好序，这里保持原顺序（不要再 reverse）
             const allPage = days[activeDate] || [];
@@ -3864,6 +3866,7 @@
         }
 
         let journalDate = '';
+        const JOURNAL_DAYS = 3;   // 手记最多回看最近 3 天
         // 日志数据源：旅行者日志 + 打卡记录 + 节日掉落
         function buildJournalEntries() {
             const out = [];
@@ -4195,6 +4198,27 @@
             </div>`;
         }
 
+        // 手记书签：全局委托，重绘后依然可以点击
+        function initJournalDelegate() {
+            const container = document.getElementById('panelContainer');
+            if (!container || container.dataset.journalBound) return;
+            container.dataset.journalBound = '1';
+            container.addEventListener('click', (e) => {
+                const tab = e.target.closest('.book-tab');
+                if (!tab) return;
+                e.stopPropagation();
+                const d = tab.dataset.date;
+                if (!d || d === journalDate) return;
+                journalDate = d;
+                const book = container.querySelector('.book');
+                if (!book) return;
+                const wrap = document.createElement('div');
+                wrap.innerHTML = renderCampJournal();
+                const fresh = wrap.firstElementChild;
+                if (fresh) book.replaceWith(fresh);
+            });
+        }
+
         function bindPanelEvents(tabName) {
             if (tabName === 'checkin') {
                 const doCheckin = () => {
@@ -4399,14 +4423,7 @@
                 document.querySelectorAll('.camp-act').forEach(btn => {
                     btn.addEventListener('click', (e) => { e.stopPropagation(); doCampAction(btn.dataset.act); });
                 });
-                document.querySelectorAll('.book-tab').forEach(tab => {
-                    tab.addEventListener('click', () => {
-                        journalDate = tab.dataset.date;
-                        const host = document.querySelector('.book');
-                        if (host) host.outerHTML = renderCampJournal();
-                        document.querySelectorAll('.book-tab').forEach(t => t.classList.toggle('active', t.dataset.date === journalDate));
-                    });
-                });
+                // 书签点击用全局委托（见 initJournalDelegate），这里无需绑定
             }
             if (tabName === 'adventure') {
                 document.getElementById('campToggle')?.addEventListener('click', (e) => { e.stopPropagation(); setCampOpen(!campOpen); });
@@ -4611,6 +4628,7 @@
             initFestival();                     // 节日/节气彩蛋：横幅、主题、飘落特效
             initSnowfall(adventureState.weather);
             initTabs();
+            initJournalDelegate();
             // 主题切换按钮
             const themeBtn = document.getElementById('themeToggleBtn');
             if (themeBtn) {
