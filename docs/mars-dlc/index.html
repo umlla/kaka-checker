@@ -1552,9 +1552,11 @@ const TRIP_BATTERY = 4;               // 每次出发的启动耗电
 const O2_DRAIN_PER_HOUR = 2.2;
 const WATER_DRAIN_PER_HOUR = 1.8;
 const HEATER_DRAIN_PER_HOUR = 3.5;
+const O2_POWER_PER_HOUR = 12;      // 氧气发生器运行时的耗电（% / 小时）
+const WATER_POWER_PER_HOUR = 10;   // 水循环运行时的耗电（% / 小时）
 const TEMP_DROP_PER_HOUR = 1.5;
 const TEMP_AMBIENT = -45;
-const TEMP_WARM = 18;
+const TEMP_WARM = 18;              // 加热器能把舱内升到 18℃
 const AIR_LOW = 25;                   // 氧气低于这个比例，火星车无法出发
 const POWER_LOW = 15;                 // 电低于这个比例，火星车无法出发
 
@@ -1623,6 +1625,13 @@ function roverTick(now) {
     // 温度：往环境温度回落
     r.heater = clamp(r.heater - TEMP_DROP_PER_HOUR * hours, TEMP_AMBIENT, TEMP_WARM);
 
+    // 氧气发生器 / 水循环：运行期间要耗电（电池空了就停机）
+    if (r.o2.running && r.battery > 0) {
+        r.battery = clamp(r.battery - O2_POWER_PER_HOUR * hours, 0, 100);
+    }
+    if (r.h2o.running && r.battery > 0) {
+        r.battery = clamp(r.battery - WATER_POWER_PER_HOUR * hours, 0, 100);
+    }
     // 氧气发生器：运行期间补氧；结束时补满一格并进入冷却
     if (r.o2.running) {
         if (t >= r.o2.until) {
@@ -1647,12 +1656,6 @@ function roverTick(now) {
     }
 
     // 太阳能：展开后按时间充电，充满自动收起
-    if (r.solarDone) {
-        // 上一次 tick 已经充满：现在收起电池板
-        r.solarDone = false;
-        r.solarOn = false;
-        r.solarEndAt = 0;
-    }
     if (r.solarOn) {
         const end = numOr(r.solarEndAt, t);
         if (t >= end) {
