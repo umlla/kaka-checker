@@ -2195,24 +2195,14 @@ function startTimer() {
         timer.elapsedBefore = 0;
     }
     runSettlements();
-    const rs = roverStatus();
-    if (rs.blocked) {
-        showToast('🚫 火星车今天发动不了——先用土豆钟攒土豆。', 3200);
-        renderAll();
-        return;
-    }
-    const drv = canDrive();
-    if (!drv.ok) {
-        showToast('🚫 ' + drv.msg, 3400);
-        renderAll();
-        return;
-    }
     timer.startTime = now;
     timer.status = 'running';
     data.crewUsed[settings.crewId || 'mark'] = true;
     saveData();
-    // 出发：手里没有"进行中的见闻"，就在当前位置铺开新的一段
-    if (!data.scene) openNewScene();
+    // 土豆钟随时能开：土豆是专注挣来的，不是出发的前提。
+    // 只有土豆够、电和氧气也够的时候，才算火星车上路（耗电、写见闻）。
+    const canGo = !roverStatus().blocked && canDrive().ok;
+    if (canGo && !data.scene) openNewScene();
     if (!timer.intervalId) timer.intervalId = setInterval(tickTimer, 1000);
     tickTimer();
     scheduleCompletion();
@@ -2272,13 +2262,17 @@ function finishTimer(auto) {
             pushJournal({ date: getToday(), time: nowTimeStr(), kind: 'treasure', icon: t.icon, text: `${t.name}：${t.text}`, meta: bonus > 0 ? `额外 +${fmtKg(bonus)} kg` : `损失 ${fmtKg(-bonus)} kg` });
             saveData();
         }
-        // 把见闻续写到当前进度
-        const grew = refreshSceneIfReady(false);
+        // 能上路才耗电、续写见闻；不能上路（缺土豆 / 没电 / 缺氧气）也照样记账
+        const canGo = !roverStatus().blocked && canDrive().ok;
+        let grew = false;
+        if (canGo) {
+            consumeDrive(minutes);
+            grew = refreshSceneIfReady(false);
+        }
         const prog = sceneProgress();
         timer.lastResult.sceneGrew = grew;
         timer.lastResult.sceneSegs = prog.segs;
-        // 这一段路烧掉的电
-        consumeDrive(minutes);
+        timer.lastResult.canGo = canGo;
         const newAch = syncAchievements();
         saveTimer();
         if (rec.kg > 0) showToast(`🥔 收获 ${fmtKg(rec.kg)} kg 土豆 · 火星车前进 ${fmtKg(rec.km, 1)} km`, 3800);
@@ -2508,13 +2502,16 @@ function renderCheckinPanel() {
         const rs = roverStatus();
     const settleLeft = Math.max(0, nextSettleAt() - Date.now());
     const settleH = Math.floor(settleLeft / 3600000), settleM = Math.floor((settleLeft % 3600000) / 60000);
+    const canGo = !rs.blocked && canDrive().ok;
     const stockLine = rs.blocked
-        ? '⚠️ 上次结算缺土豆，火星车今天发动不了——先把土豆攒够。'
+        ? `⚠️ 上次结算缺土豆，火星车今天动不了——土豆钟照常能开，攒够 ${fmtKg(DAY_POTATO)} kg 就重新上路。`
         : `存粮 <b>${fmtKg(data.totalKg)}</b> kg，今天吃 ${fmtKg(DAY_POTATO)} kg，够 ${Math.floor(data.totalKg / DAY_POTATO)} 天；${settleH} 小时 ${settleM} 分后结算。`;
-    const sceneLine = prog.cur
-        ? (prog.maxed ? '这一段见闻已经写满了，下一轮专注会开出新的一段。'
-            : `见闻已写 ${prog.segs} 句，再专注 <b>${prog.toNext}</b> 分钟会续上第 ${prog.segs + 1} 句。`)
-        : '还没有在路上的见闻。开始一轮专注，火星车就会开出营地。';
+    const sceneLine = !canGo
+        ? `火星车暂时动不了（${rs.blocked ? '缺土豆' : canDrive().msg}），专注照样算土豆，攒够就能重新上路。`
+        : prog.cur
+            ? (prog.maxed ? '这一段见闻已经写满了，下一轮专注会开出新的一段。'
+                : `见闻已写 ${prog.segs} 句，再专注 <b>${prog.toNext}</b> 分钟会续上第 ${prog.segs + 1} 句。`)
+            : '还没有在路上的见闻。开始一轮专注，火星车就会开出营地。';
     const harvestFlash = last ? `<div class="harvest-flash">🥔 上一轮：${last.minutes} 分钟 · ${last.kg > 0 ? `收获 <b>${fmtKg(last.kg)} kg</b>，火星车前进 ${fmtKg(last.km, 1)} km` : '未满 15 分钟，土豆还埋在土里'}
         ${last.treasure ? `<br>${last.treasure.icon} 还挖到了【${escHtml(last.treasure.name)}】` : ''}
         <span class="h-scene">${escHtml(randChoice(getCrew().voice.chime || ['']))}</span></div>` : '';
@@ -2552,7 +2549,7 @@ function renderCheckinPanel() {
                     </div>
                     <input class="task-input" id="taskInput" type="text" maxlength="24" placeholder="这一轮在火星上做什么？例如：修太阳能电池板" value="${escAttr(timer.task)}">
                     <div class="action-row">
-                        <button class="btn ${timer.status === 'running' ? 'btn-outline' : 'btn-primary'}" id="btnStart" ${rs.blocked && timer.status === 'idle' ? 'disabled' : ''} title="${rs.blocked ? '火星车今天发动不了，先用土豆钟攒土豆' : ''}" style="min-width:96px">${timer.status === 'running' ? '⏸ 暂停' : timer.status === 'paused' ? '▶ 继续' : '▶ 出发'}</button>
+                        <button class="btn ${timer.status === 'running' ? 'btn-outline' : 'btn-primary'}" id="btnStart" style="min-width:96px">${timer.status === 'running' ? '⏸ 暂停' : timer.status === 'paused' ? '▶ 继续' : '▶ 开始专注'}</button>
                         <button class="btn btn-outline" id="btnFinish" ${timer.status === 'idle' ? 'disabled' : ''}>⏹ 结束并记录</button>
                         <button class="btn btn-outline btn-sm" id="btnMode" ${timer.status !== 'idle' ? 'disabled' : ''}>${timer.mode === 'countdown' ? '⏱ 正计时' : '⏳ 倒计时'}</button>
                     </div>
@@ -2618,7 +2615,7 @@ function updateTimerUI() {
         : (timer.mode === 'stopwatch' ? '待开始 · 正计时' : `待开始 · ${Math.round(timer.totalSeconds / 60)} 分钟`);
     const bs = $('#btnStart');
     if (bs) {
-        bs.textContent = timer.status === 'running' ? '⏸ 暂停' : timer.status === 'paused' ? '▶ 继续' : '▶ 出发';
+        bs.textContent = timer.status === 'running' ? '⏸ 暂停' : timer.status === 'paused' ? '▶ 继续' : '▶ 开始专注';
         bs.className = 'btn ' + (timer.status === 'running' ? 'btn-outline' : 'btn-primary');
     }
     const bf = $('#btnFinish'); if (bf) bf.disabled = timer.status === 'idle';
