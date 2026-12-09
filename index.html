@@ -209,6 +209,8 @@
         .card-item.legend .card-name { color: #f0c040; }
         .card-item .card-desc { font-size: 0.75rem; color: var(--text2); line-height: 1.35; margin-bottom: 8px; }
         .card-item .card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .card-item .card-cat { margin-left: 4px; background: rgba(255,255,255,.08); color: var(--text2); }
+        .card-item .card-fx { font-size: .72rem; color: #8ee0a4; font-weight: 700; margin-bottom: 6px; letter-spacing: .02em; }
         .card-count { display: inline-block; background: #5eb0e533; color: #b0d8f8; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; margin-left: 4px; }
 
         .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; }
@@ -525,7 +527,10 @@
         .camp-bag { margin-top: 8px; font-size: .74rem; color: var(--text2); line-height: 1.7; }
         .camp-danger { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: .76rem; line-height: 1.7; color: #f0b0a0; background: rgba(224,85,85,.1); border: 1px dashed rgba(224,85,85,.45); }
         .camp-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
-        .camp-actions .btn { font-size: .76rem; padding: 6px 13px; }
+        .camp-actions .btn { font-size: .76rem; padding: 6px 13px; display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.35; gap: 1px; }
+        .camp-actions .act-label { font-weight: 600; }
+        .camp-actions .act-eff { font-size: .62rem; color: #8ee0a4; font-weight: 600; opacity: .95; }
+        .camp-actions .btn:disabled .act-eff { color: var(--text2); }
         .camp-actions .btn:disabled { opacity: .45; cursor: not-allowed; }
         .camp-progress { margin-top: 10px; font-size: .72rem; color: var(--text2); }
         .camp-fire { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: .76rem; line-height: 1.7; background: rgba(240,140,64,.1); border: 1px dashed rgba(240,140,64,.45); color: var(--text); }
@@ -2511,7 +2516,7 @@
 
         // 统一返回：ok 表示是否真的生效，msg 用于行内提示
         const CAMP_ACTIONS = {
-            fire: { label: '🔥 生火', cooldown: 0, fn: () => {
+            fire: { label: '🔥 生火', cooldown: 0, effects: '❤️-1 🌡️+6 😊+6', note: '🌡️≥0 或 😊≥50 时不再增加', fn: () => {
                 if (hasCampfire()) return { ok: false, msg: '火还亮着，暖意顺着岩壁慢慢散开，不用再添柴了。' };
                 const health = numOr(travelerState.health, 0);
                 if (health <= 1) return { ok: false, msg: '❤️ 他已经没有力气去捡柴了，先缓一缓。' };
@@ -2528,7 +2533,7 @@
                 }
                 return { ok: true, msg: '🔥 火升起来了（❤️-1）。旅行者把手伸过去，掌心一点点回暖。' };
             }},
-            water: { label: '☕ 喝点热水', cooldown: 60, fn: () => {
+            water: { label: '☕ 喝点热水', cooldown: 60, effects: '🌡️+3 😊+4（有保温水壶再 🍞+2）', note: '🌡️≥0 或 😊≥50 时不再增加', fn: () => {
                 const hasKettle = travelerState.backpack.some(b => b[0] === '保温水壶');
                 // 先看当前是否都已达到阈值，决定反馈文案
                 const wasCapped = { temp: campStatCapped('temp'), mood: campStatCapped('mood') };
@@ -2548,7 +2553,7 @@
                 }
                 return { ok: true, msg: '☕ 水汽腾起来，杯子很烫，旅行者两只手轮换着捧。' };
             }},
-            roast: { label: '🍖 烤点东西吃', cooldown: 120, fn: () => {
+            roast: { label: '🍖 烤点东西吃', cooldown: 120, effects: '消耗 1 份食物，🍞+6 😊+5', note: '🍞≥85 或 😊≥50 时不再增加', fn: () => {
                 if (!hasCampfire()) return { ok: false, msg: '还没有火。先把火升起来，才烤得熟东西。' };
                 const idx = travelerState.backpack.findIndex(b => isFoodItem(b[0]));
                 if (idx === -1) {
@@ -2583,7 +2588,7 @@
                 if (!fx.hunger) return { ok: true, msg: `🍖 ${name}烤好了。旅行者吃得慢，说肚子不太饿，留着点力气明天赶路。` };
                 return { ok: true, msg: `🍖 ${name}烤得冒油，旅行者一边吹一边吃，吃得很快。` };
             }},
-            rest: { label: '😴 歇一会儿', cooldown: 300, fn: () => {
+            rest: { label: '😴 歇一会儿', cooldown: 300, effects: '😊+8 ❤️+3', note: '😊≥50 或 ❤️≥50 时不再增加；饿得厉害时睡不着', fn: () => {
                 if (campDanger().includes('hunger')) {
                     return { ok: false, msg: '😣 旅行者饿得坐不住，靠着背包也静不下来，闭不上眼。先吃点东西吧。' };
                 }
@@ -2599,7 +2604,7 @@
                 }
                 return { ok: true, msg: '😴 他睡着了，呼吸很轻，梦里也许没有雪。' };
             }},
-            sleep: { label: '🛏️ 睡一觉', cooldown: 1800, fn: () => {
+            sleep: { label: '🛏️ 睡一觉', cooldown: 1800, effects: '😊+15 ❤️+8 🌡️+2 🍞-6', note: '🍞<20 或 ❤️<25 时睡不着；无火且极冷时也不行', fn: () => {
                 const hunger = numOr(travelerState.hunger, 0);
                 if (hunger < 10) {
                     return { ok: false, msg: '😣 旅行者饿得睡不着，翻来覆去，肚子里一阵阵地响。得先吃点东西。' };
@@ -3839,7 +3844,9 @@
                 const left = Math.max(0, Math.ceil((act.cooldown * 1000 - (now - numOr(campCooldown[key], 0))) / 1000));
                 const disabled = (!pitched && key !== 'fire') || left > 0;
                 const tip = left > 0 ? `冷却中 ${left} 秒` : (!pitched && key !== 'fire' ? '先扎寨' : '');
-                return `<button class="btn btn-outline btn-sm camp-act" data-act="${key}" ${disabled ? 'disabled' : ''} title="${tip}">${act.label}${left > 0 ? ' ·' + left + 's' : ''}</button>`;
+                const effShort = act.effects || '';
+                const title = [act.label, act.effects, act.note, tip].filter(Boolean).join('\n');
+                return `<button class="btn btn-outline btn-sm camp-act" data-act="${key}" ${disabled ? 'disabled' : ''} title="${escAttr(title)}"><span class="act-label">${act.label}</span><span class="act-eff">${escHtml(effShort)}${left > 0 ? ' · ' + left + 's' : ''}</span></button>`;
             };
 
             return `
@@ -4038,11 +4045,15 @@
                 const countStr = cnt > 1 ? `<span class="card-count">x${cnt}</span>` : '';
                 const nameAttr = escAttr(name);
 
+                const fx = formatEffects(getUseEffect(name));
+                const catLabel = { food: '🍞食物', warm: '🌡️保暖', medical: '❤️医疗', support: '😊支持' }[getItemCategory(name)] || '';
                 gridHtml += `
                 <div class="card-item ${rarityClass}">
                     <span class="badge ${badgeClass}">${rarity}</span>
+                    ${catLabel ? `<span class="badge card-cat">${catLabel}</span>` : ''}
                     <div class="card-name">${escHtml(name)}${countStr}</div>
                     <div class="card-desc">${escHtml(desc)}</div>
+                    ${fx ? `<div class="card-fx">${escHtml(fx)}</div>` : ''}
                     <div class="card-actions">
                         <button class="btn btn-outline btn-sm view-card-btn" data-name="${nameAttr}">🔍 查看</button>
                         <button class="btn btn-gold btn-sm give-card-btn" data-name="${nameAttr}">🎁 赠送</button>
