@@ -2132,34 +2132,45 @@
         }
         
         // ==================== 旅行者状态 ====================
+        // 根据当前连续天数同步帐篷等级；打卡后、启动时、跨天时都会调用
+        function syncTentLevel(silent) {
+            const currentStreak = calcStats().streak;
+            let newLevel = 0;
+            for (let i = TENT_LEVELS.length - 1; i >= 0; i--) {
+                if (currentStreak >= TENT_LEVELS[i].days) {
+                    newLevel = i + 1;
+                    break;
+                }
+            }
+            const oldLevel = numOr(travelerState.tentLevel, 0);
+            let changed = false;
+            if (newLevel > oldLevel) {
+                travelerState.tentLevel = newLevel;
+                pushTravelerLog(`${nowTimeStr()} ⛺ ${TENT_LEVELS[newLevel - 1].log}`);
+                if (!silent) showToast('⛺ 连续 ' + currentStreak + ' 天！旅行者搭起了「' + TENT_DISPLAY_NAMES[newLevel] + '」', 3600);
+                changed = true;
+            } else if (newLevel < oldLevel) {
+                travelerState.tentLevel = newLevel;
+                if (newLevel === 0) {
+                    pushTravelerLog(`${nowTimeStr()} 🏕️ 连续天数减少，帐篷已被风雪摧毁。`);
+                } else {
+                    pushTravelerLog(`${nowTimeStr()} 🏕️ 连续天数减少，帐篷降级至「${TENT_LEVELS[newLevel - 1].name}」。`);
+                }
+                changed = true;
+            }
+            travelerState.lastStreak = currentStreak;
+            travelerState.tentCheckedDate = getToday();
+            if (changed) forceSaveAll();
+            return changed;
+        }
+
         function updateTravelerState(nowSec = Date.now()/1000) {
             const lastUpdate = numOr(travelerState.lastUpdate, nowSec);
             const elapsed = nowSec - lastUpdate;
-            // 先处理帐篷升降级（必须在 return 之前，否则连续天数变化时帐篷永远不更新）
+            // 先处理帐篷升降级（必须在 return 之前）
             const todayStr = getToday();
             if (todayStr !== (travelerState.tentCheckedDate || '')) {
-                const currentStreak = calcStats().streak;
-                // 根据当前连续天数重新计算帐篷等级（支持平滑升降）
-                let newLevel = 0;
-                for (let i = TENT_LEVELS.length - 1; i >= 0; i--) {
-                    if (currentStreak >= TENT_LEVELS[i].days) {
-                        newLevel = i + 1;
-                        break;
-                    }
-                }
-                const oldLevel = numOr(travelerState.tentLevel, 0);
-                if (newLevel > oldLevel) {
-                    travelerState.tentLevel = newLevel;
-                    pushTravelerLog(`${nowTimeStr()} ⛺ ${TENT_LEVELS[newLevel - 1].log}`);
-                } else if (newLevel < oldLevel && newLevel === 0) {
-                    travelerState.tentLevel = 0;
-                    pushTravelerLog(`${nowTimeStr()} 🏕️ 连续天数减少，帐篷已被风雪摧毁。`);
-                } else if (newLevel < oldLevel) {
-                    travelerState.tentLevel = newLevel;
-                    pushTravelerLog(`${nowTimeStr()} 🏕️ 连续天数减少，帐篷降级至「${TENT_LEVELS[newLevel - 1].name}」。`);
-                }
-                travelerState.lastStreak = currentStreak;
-                travelerState.tentCheckedDate = todayStr;
+                syncTentLevel(true);
             }
 
             const hours = Math.min(elapsed / 3600, MAX_OFFLINE_HOURS);
@@ -2768,6 +2779,8 @@
                 duration: (Number.isFinite(dur) && dur > 0) ? Math.round(dur) : null,
             });
             forceSaveAll();
+            // 打卡后立即检查帐篷：连续天数到了马上给
+            syncTentLevel(false);
         }
 
         function clearTodayCheckins(taskName = null) {
@@ -2783,6 +2796,7 @@
                 const cnt = userData.checkins[today].length;
                 delete userData.checkins[today];
                 forceSaveAll();
+                syncTentLevel(true);
                 return cnt;
             }
         }
@@ -4663,6 +4677,7 @@
         }
 
         function init() {
+            try { syncTentLevel(true); } catch (e) { /* 忽略 */ }
             // 重置存档后回来：确保没有任何残留数据
             try {
                 if (/[?&]reset=/.test(location.search)) {
