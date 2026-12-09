@@ -53,7 +53,7 @@
 
 ## 🥔 DLC：火星救援
 
-👉 在线体验：[https://umlla.github.io/kaka-checker/mars-dlc/](https://umlla.github.io/kaka-checker/docs/mars-dlc/)
+👉 在线体验：https://umlla.github.io/kaka-checker/mars-dlc/
 
 ---
 
