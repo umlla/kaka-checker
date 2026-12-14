@@ -2640,7 +2640,7 @@
         // 低于阈值才会获得该数值的加成（>= 阈值时不再增加）
         // 温度单独处理：只有当前温度低于"目标温度"时才升温，且不超过目标温度
         const CAMP_CAP = { mood: 50, health: 50, hunger: 85 };
-        const CAMP_TEMP_TARGET = 0;   // 营地最多把温度暖到 0°C
+        const CAMP_TEMP_TARGET = -5;   // 营地最多把温度暖到 -5°C，再往上要靠物品/帐篷
         function campStatCapped(stat, value) {
             let raw;
             if (value === undefined || value === null) {
@@ -2654,7 +2654,7 @@
             }
             const num = parseFloat(raw);
             const val = Number.isFinite(num) ? num : 0;
-            if (stat === 'temp') return val >= CAMP_TEMP_TARGET;
+            if (stat === 'temp') return val >= CAMP_TEMP_TARGET;   // 已达到目标温度（-5°C）就不再加热
             if (stat === 'mood') return val >= CAMP_CAP.mood;
             if (stat === 'health') return val >= CAMP_CAP.health;
             if (stat === 'hunger') return val >= CAMP_CAP.hunger;
@@ -2663,10 +2663,17 @@
         // 受阈值限制的加值：达到上限则返回 0
         function campGain(stat, amount) {
             if (amount <= 0 || campStatCapped(stat)) return 0;
+            // 注意：温度字段叫 temperature，不是 temp，必须单独取值
+            if (stat === 'temp') {
+                const before = numOr(travelerState.temperature, -10);
+                // 只升温 amount 点，最多升到目标温度；不会一步跳到目标值
+                const next = Math.min(before + amount, CAMP_TEMP_TARGET);
+                travelerState.temperature = clamp(next, -30, 10);
+                return Math.round((travelerState.temperature - before) * 10) / 10;
+            }
             const before = numOr(travelerState[stat], 0);
-            if (stat === 'temp') travelerState.temperature = clamp(Math.min(before + amount, CAMP_TEMP_TARGET), -30, 10);
-            else travelerState[stat] = clamp(before + amount, 0, 100);
-            return Math.round((numOr(travelerState[stat], 0) - before) * 10) / 10;
+            travelerState[stat] = clamp(before + amount, 0, 100);
+            return Math.round((travelerState[stat] - before) * 10) / 10;
         }
         // 组合提示文字，例如 "🌡️+3 😊+4"
         function campFxText(fx) {
