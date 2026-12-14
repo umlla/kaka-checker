@@ -3931,12 +3931,10 @@
             const page = allPage.slice(0, LOG_PAGE);
             const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
             const tabs = dates.map(d => {
-                const d2 = new Date(localDateToMs(d));
-                const label = `${d2.getMonth() + 1}/${d2.getDate()} 周${WEEK[d2.getUTCDay()]}`;
+                const label = `${parseInt(d.slice(5, 7), 10)}/${parseInt(d.slice(8, 10), 10)} 周${WEEK[weekdayOf(d)]}`;
                 return `<button class="book-tab ${d === activeDate ? 'active' : ''}" data-date="${d}" title="${d}">${label}<span>${days[d].length}</span></button>`;
             }).join('');
-            const activeD = new Date(localDateToMs(activeDate));
-            const headLabel = activeDate + ' · 周' + WEEK[activeD.getUTCDay()];
+            const headLabel = activeDate + ' · 周' + WEEK[weekdayOf(activeDate)];
             const lines = page.map(e => `
                 <div class="book-line ${e.kind}">
                     <div class="book-time">${escHtml(e.time)}</div>
@@ -3951,6 +3949,14 @@
                     <div class="book-spine"></div>
                 </div>
             </div>`;
+        }
+
+        // 按 YYYY-MM-DD 直接算星期（0=周日），不经过时区换算，避免差一天
+        function weekdayOf(dateStr) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+            if (!m) return 0;
+            // Date.UTC 得到的是 UTC 0 点，用 getUTCDay 不会受本地时区影响
+            return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
         }
 
         let journalDate = '';
