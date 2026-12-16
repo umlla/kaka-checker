@@ -1441,14 +1441,11 @@ function runSettlements() {
 /* 火星车能不能发动 */
 function roverStatus() {
     const last = lastSettleInfo();
-    const lastShort = last.rec ? numOr(last.rec.short, 0) : 0;
-    // 只看今天的账：凌晨 4 点之后结算过、且今天这顿够吃，就能上路。
-    // 昨晚缺的土豆如果今天补上了，今天就能走（昨晚那条记录只是历史）。
-    const settledToday = data.settledUntil === lastSettleKey();
-    const todayShort = settledToday ? lastShort : 0;
     const need = dailyNeed();
-    // 没结算过、或者还没到今天的结算：用当前存粮判断够不够今天这顿
-    const short = settledToday ? todayShort : round2(Math.max(0, need - data.totalKg));
+    const settledToday = data.settledUntil === lastSettleKey();
+    // 只要现在存粮够今天这一顿（1.2 kg），车就能动。
+    // 凌晨结算时缺过粮也没关系：补上了就立刻恢复，不再拿旧账压着。
+    const short = round2(Math.max(0, need - data.totalKg));
     const blocked = short > 0;
     return {
         blocked,
@@ -2617,7 +2614,7 @@ function renderCheckinPanel() {
     const settleH = Math.floor(settleLeft / 3600000), settleM = Math.floor((settleLeft % 3600000) / 60000);
     const canGo = !rs.blocked && canDrive().ok;
     const stockLine = rs.blocked
-        ? `⚠️ 今天这顿还差 ${fmtKg(rs.short)} kg，火星车动不了——土豆钟照常能开，攒够 ${fmtKg(DAY_POTATO)} kg 就能重新上路。`
+        ? `⚠️ 存粮还差 ${fmtKg(rs.short)} kg 才够今天这顿，火星车动不了——土豆钟照常能开，攒够 ${fmtKg(DAY_POTATO)} kg 就能重新上路。`
         : `存粮 <b>${fmtKg(data.totalKg)}</b> kg，今天吃 ${fmtKg(DAY_POTATO)} kg，够 ${Math.floor(data.totalKg / DAY_POTATO)} 天；${settleH} 小时 ${settleM} 分后结算。`;
     const sceneLine = !canGo
         ? `火星车暂时动不了（${rs.blocked ? '缺土豆' : canDrive().msg}），专注照样算土豆，攒够就能重新上路。`
@@ -3032,13 +3029,15 @@ function renderRoverPanel() {
     const last = lastSettleInfo();
     const lastText = last.rec
         ? (last.rec.short > 0
-            ? `上次结算（${escHtml(last.key)}）缺了 ${fmtKg(last.rec.short)} kg，火星车暂时动不了。`
+            ? (rs.blocked
+                ? `上次结算（${escHtml(last.key)}）缺了 ${fmtKg(last.rec.short)} kg，存粮还不够今天这顿。`
+                : `上次结算（${escHtml(last.key)}）当时缺了 ${fmtKg(last.rec.short)} kg，后来已经补上，今天可以出发。`)
             : `上次结算（${escHtml(last.key)}）吃掉 ${fmtKg(last.rec.paid)} kg，还剩 ${fmtKg(last.rec.balance)} kg。`)
         : '还没有结算过。凌晨 4 点会结算第一天的账。';
     const warn = rs.level === 'crisis'
         ? `<div class="rover-warn crisis">⚠️ 缺的土豆够多了，沙暴把车埋了一半。先攒够土豆，车才开得动。</div>`
         : rs.level === 'danger'
-        ? `<div class="rover-warn danger">⚠️ 今天这顿还差 ${fmtKg(rs.short)} kg，火星车发动不了。开土豆钟攒一点吧。</div>`
+        ? `<div class="rover-warn danger">⚠️ 存粮还差 ${fmtKg(rs.short)} kg 才够今天这顿，火星车发动不了。开土豆钟攒一点吧。</div>`
         : '';
     const drv = canDrive();
     const driveHint = drv.ok ? '电池和氧气都够，可以出发。' : drv.msg;
