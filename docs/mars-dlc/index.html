@@ -991,233 +991,39 @@ const MARS_SITES = {
     mdg:      { name: 'Mawrth 谷地', short: 'Mawrth', x: 58, y: 7, note: '开阔的谷地，风向多变' }
 };
 
-/* 路线节点：每条只写目的地与此刻在做什么，不预告之后会发生什么。 */
+/* 路线节点：按里程推进（每专注 1 分钟 = 100 米）。
+   km 是抵达该节点所需的累计里程；文案只说目的地与此刻在做什么，不预告之后。 */
 const SCRIPT_ROUTE = [
-    { day: 6,   site: 'schiap',   type: 'arrive', name: '斯基亚帕雷利陨石坑', text: '抵达斯基亚帕雷利陨石坑边缘。拖车停在坑沿，先把太阳能电池板一块块挖出来。' },
-    { day: 25,  site: 'schiap',   type: 'depart', name: '离开陨石坑', text: '电池板都埋好了，引线也接上了。掉头，开始向北。' },
-    { day: 26,  site: 'maunder',  type: 'arrive', name: '莫德陨石坑', text: '到了莫德陨石坑，在坑沿扎营，用火星车挡风。' },
-    { day: 30,  site: 'elysium',  type: 'arrive', name: '埃律西昂平原', text: '进入埃律西昂平原。地平线一下子退得很远。' },
-    { day: 35,  site: 'elysium',  type: 'pass',   name: '埃律西昂平原腹地', text: '穿过埃律西昂平原。这里尘卷风特别多，每隔一会儿就能看到一两个。' },
-    { day: 40,  site: 'elysiumMons', type: 'arrive', name: '埃律西昂山脚下', text: '埃律西昂山到了。这座火山比地球上的任何山都要高。' },
-    { day: 44,  site: 'elysiumMons', type: 'pass', name: '绕行埃律西昂山', text: '沿埃律西昂山南麓绕行，把航向转回北偏东。' },
-    { day: 48,  site: 'tombaugh', type: 'arrive', name: '汤博区', text: '进入汤博区，环形山一个接一个。' },
-    { day: 52,  site: 'arabia',   type: 'arrive', name: '阿拉伯高地', text: '爬上阿拉伯高地，地形突然变得崎岖。' },
-    { day: 56,  site: 'arabia',   type: 'pass',   name: '阿拉伯高地腹地', text: '在阿拉伯高地腹地行驶，速度慢了下来。' },
-    { day: 60,  site: 'chryse',   type: 'arrive', name: '克里斯平原', text: '从高地下来，进入克里斯平原。地势一下子平了。' },
-    { day: 65,  site: 'valles',   type: 'arrive', name: '阿瑞斯谷谷口', text: '阿瑞斯谷谷口到了。谷壁陡峭，谷底平坦。' },
-    { day: 70,  site: 'valles',   type: 'pass',   name: '阿瑞斯谷谷底', text: '在谷底行驶，两侧是几十米高的岩壁。' },
-    { day: 75,  site: 'mdg',      type: 'arrive', name: 'Mawrth 谷地', text: '进入 Mawrth 谷地。这里比想象的更宽阔。' },
-    { day: 80,  site: 'mdg',      type: 'pass',   name: 'Mawrth 谷地腹地', text: '穿过 Mawrth 谷地，风从谷口灌进来。' },
-    { day: 85,  site: 'schiap',   type: 'final',  name: '返回斯基亚帕雷利陨石坑', text: '回到斯基亚帕雷利陨石坑，把所有电池板接起来。' }
+    { km: 6,   site: 'schiap',      type: 'arrive', name: '斯基亚帕雷利陨石坑', text: '抵达斯基亚帕雷利陨石坑边缘。拖车停在坑沿，先把太阳能电池板一块块挖出来。' },
+    { km: 25,  site: 'schiap',      type: 'depart', name: '离开陨石坑', text: '电池板都埋好了，引线也接上了。掉头，开始向北。' },
+    { km: 32,  site: 'maunder',     type: 'arrive', name: '莫德陨石坑', text: '到了莫德陨石坑，在坑沿扎营，用火星车挡风。' },
+    { km: 45,  site: 'elysium',     type: 'arrive', name: '埃律西昂平原', text: '进入埃律西昂平原。地平线一下子退得很远。' },
+    { km: 60,  site: 'elysium',     type: 'pass',   name: '埃律西昂平原腹地', text: '穿过埃律西昂平原。这里尘卷风特别多，每隔一会儿就能看到一两个。' },
+    { km: 75,  site: 'elysiumMons', type: 'arrive', name: '埃律西昂山脚下', text: '埃律西昂山到了。这座火山比地球上的任何山都要高。' },
+    { km: 90,  site: 'elysiumMons', type: 'pass',   name: '绕行埃律西昂山', text: '沿埃律西昂山南麓绕行，把航向转回北偏东。' },
+    { km: 105, site: 'tombaugh',    type: 'arrive', name: '汤博区', text: '进入汤博区，环形山一个接一个。' },
+    { km: 120, site: 'arabia',      type: 'arrive', name: '阿拉伯高地', text: '爬上阿拉伯高地，地形突然变得崎岖。' },
+    { km: 135, site: 'arabia',      type: 'pass',   name: '阿拉伯高地腹地', text: '在阿拉伯高地腹地行驶，速度慢了下来。' },
+    { km: 150, site: 'chryse',      type: 'arrive', name: '克里斯平原', text: '从高地下来，进入克里斯平原。地势一下子平了。' },
+    { km: 170, site: 'valles',      type: 'arrive', name: '阿瑞斯谷谷口', text: '阿瑞斯谷谷口到了。谷壁陡峭，谷底平坦。' },
+    { km: 190, site: 'valles',      type: 'pass',   name: '阿瑞斯谷谷底', text: '在谷底行驶，两侧是几十米高的岩壁。' },
+    { km: 210, site: 'mdg',         type: 'arrive', name: 'Mawrth 谷地', text: '进入 Mawrth 谷地。这里比想象的更宽阔。' },
+    { km: 230, site: 'mdg',         type: 'pass',   name: 'Mawrth 谷地腹地', text: '穿过 Mawrth 谷地，风从谷口灌进来。' },
+    { km: 260, site: 'schiap',      type: 'final',  name: '返回斯基亚帕雷利陨石坑', text: '回到斯基亚帕雷利陨石坑，把所有电池板接起来。' }
 ];
+const ROUTE_TOTAL_KM = SCRIPT_ROUTE[SCRIPT_ROUTE.length - 1].km;
 
-/* ============================ 3. 天气系统 ============================ */
-const WEATHER_TYPES = {
-    clear:      { name: '晴朗', icon: '☀️', mult: 1.0,  desc: '茶色的天空，能见度不错。', sun: 0.9, sky: ['#b07a58', '#d8a070'] },
-    windy:      { name: '起风', icon: '🌬️', mult: 0.95, desc: '风把细尘吹起来，远处一片朦胧。', sun: 0.7, sky: ['#a87250', '#c89568'] },
-    dust:       { name: '扬尘', icon: '🌫️', mult: 0.9,  desc: '空气中浮着细尘，太阳变成一个模糊的光斑。', sun: 0.5, sky: ['#9a6a48', '#b8835c'] },
-    dustStorm:  { name: '沙暴', icon: '🌪️', mult: 0.85, desc: '能见度急剧下降，沙粒抽打车窗。', sun: 0.25, sky: ['#7d5238', '#9a6a4a'] },
-    dustDevil:  { name: '尘卷风', icon: '🌀', mult: 1.15, desc: '几股细长的尘卷风在平原上跳舞。', sun: 0.85, sky: ['#b0764f', '#d29a68'] },
-    stormRim:   { name: '风暴边缘', icon: '⛈️', mult: 0.8, desc: '巨大的沙暴在地平线上翻涌，像一堵墙。', sun: 0.4, sky: ['#7a4c33', '#9c6647'] },
-    stormWall:  { name: '沙暴之墙', icon: '🌪️', mult: 0.75, desc: '沙暴像一堵墙一样压过来，天地失色。', sun: 0.15, sky: ['#5f3a27', '#7a4a32'] },
-    stormOver:  { name: '沙暴笼罩', icon: '🌫️', mult: 0.7, desc: '沙暴笼罩了整片天空，没有白天和黑夜。', sun: 0.1, sky: ['#5a3624', '#6f4630'] },
-    night:      { name: '火星之夜', icon: '🌙', mult: 0.9, desc: '零下几十度，星空干净得吓人。', sun: 0.0, sky: ['#1c1626', '#2e2236'] },
-    dustNight:  { name: '夜尘', icon: '🌫️', mult: 0.85, desc: '夜里的细尘把星星磨成一团模糊的光。', sun: 0.0, sky: ['#1e1824', '#332638'] },
-    phobos:     { name: '火卫一凌日', icon: '🌘', mult: 1.0, desc: '火卫一从太阳前面掠过，天空暗了一下。', sun: 0.6, sky: ['#a06e4c', '#c48c62'] }
-};
-const WEATHER_SEQ = ['clear', 'windy', 'dust', 'dustDevil', 'clear', 'dustStorm', 'clear', 'phobos'];
-
-/* 按日子预设的天气：只覆盖少数几天，而且是"当天到了才知道"，不提前显示 */
-const SCRIPT_WEATHER = [
-    { from: 1,   to: 12,  w: 'dustStorm',  title: '漫天红沙', text: '天空是暗红的，太阳只剩一个模糊的圆盘，营地被沙埋了一半。' },
-    { from: 13,  to: 20,  w: 'dust',       title: '沙尘未散', text: '风小了，空气里还浮着细尘，能见度只能算勉强。' },
-    { from: 21,  to: 20,  w: 'clear',      title: '放晴', text: '沙尘散了，火星露出了它的本色。' },
-    { from: 6,   to: 25,  w: 'stormRim',   title: '南边的沙墙', text: '南方的天空翻涌着巨大的沙暴，像一堵慢慢移动的墙。' },
-    { from: 30,  to: 30,  w: 'dustDevil',  title: '尘卷风成群', text: '平原上尘卷风成群结队，在阳光下卷起细尘，像跳舞的幽灵。' },
-    { from: 73,  to: 73,  w: 'dustNight',  title: '夜里的沙暴', text: '入夜后风更猛了，车窗外什么都看不见，只能听见沙粒敲打车体的声音。' },
-    { from: 85,  to: 85,  w: 'dustStorm',  title: '沙暴再起', text: '回到陨石坑时，沙暴又翻涌起来。' }
-];
-
-function scriptWeatherFor(day) {
-    const hits = SCRIPT_WEATHER.filter(s => day >= s.from && day <= s.to);
-    if (!hits.length) return null;
-    return hits[0];
+/* 当前在路线上的位置（按累计里程插值） */
+/* 已抵达的最后一个节点 */
+function lastReachedNode(km) {
+    let hit = null;
+    SCRIPT_ROUTE.forEach(n => { if (km >= n.km) hit = n; });
+    return hit;
 }
-
-/* 天气对土豆收成的影响（固定 0.1 kg/分钟计法下的倍率） */
-function weatherMult(kind) {
-    const t = WEATHER_TYPES[kind] || WEATHER_TYPES.clear;
-    return t.mult;
+/* 下一个节点与还差多少公里 */
+function nextRouteNode(km) {
+    return SCRIPT_ROUTE.find(n => n.km > km) || null;
 }
-
-/* 每日见闻素材：按「日期 + 专注量」抽一句现场描写，同一天里保持稳定，第二天换新 */
-const DAILY_SCENE_LINES = [
-    '今天风里带着一点静电，摸到车门会被轻轻电一下。',
-    '早上起来，车顶积了薄薄一层沙，扫下去像在扫面粉。',
-    '中午的太阳把影子压得很短，地上的石子全都烫手。',
-    '下午起了一阵小旋风，把刚扫干净的车窗又糊上了一层。',
-    '今天天空的橙色比平时淡，像有人往里兑了水。',
-    '远处的地平线一直在抖，分不清是热浪还是风。',
-    '你在车里找到一颗昨天掉的土豆，上面沾满了沙。',
-    '今天的沙尘特别细，落在手套上一抹就没了。',
-    '气压表的指针比昨天低了一点，你把数值记了下来。',
-    '车轮碾过的沙子上，留下了一串很整齐的纹路。',
-    '你把座椅调高了一格，视野好了不少。',
-    '今天的光线有点怪，所有东西的边缘都带着一层红。',
-    '风从车缝里钻进来，把一张便签吹到了地上。',
-    '收音机里只有静电，你听了十分钟才关掉。',
-    '你数了数车里的土豆，又默默把箱子盖上了。',
-    '今天的沙暴小了一些，远处的山终于露出了轮廓。',
-    '你给自己泡了一杯热水，杯子外壁很快结了一层雾。',
-    '一块小石子卡在挡泥板里，叮叮当当响了一路。',
-    '你在沙地上看到自己的影子被拉得很长，像另一个人。',
-    '今天的气温比昨天暖一点，你把外套的拉链拉开了一半。'
-];
-function dailySceneLine(dateStr) {
-    const d = dateStr || getToday();
-    const h = hashStr('line|' + d + '|' + data.seed);
-    return DAILY_SCENE_LINES[h % DAILY_SCENE_LINES.length];
-}
-
-/* 今天的"现场"：一句随日子变化的描写，拼在见闻最前面，保证每天打开都有新东西 */
-function dailySceneOpening(dateStr) {
-    const w = weatherFor(dateStr);
-    const sp = specialDayText(dateStr);
-    return `${dailySceneLine(dateStr)}${w.scripted && w.scriptText ? w.scriptText : ''}${sp}`;
-}
-
-/* ============================ 4. 场景池（火星车见闻） ============================ */
-/* 求生者都用第二人称「你」来写，只有必须第三人称的地方才用「TA」。 */
-const ROVERS = [
-    { name: '火星车 1 号', icon: '🛻', desc: '阿瑞斯 3 号的勘探车，座椅已经磨出了汗渍。' },
-    { name: '火星车 2 号', icon: '🚙', desc: '和 1 号同款，多装了一个备用水箱。' },
-    { name: '改装拖车', icon: '🚐', desc: '临时焊上的拖车，太阳能电池板捆在顶上。' },
-    { name: '探路者号的电池组', icon: '🔋', desc: '从探路者号遗址拆下来的电池组，被绑在车尾。' }
-];
-
-const PLACES = {
-    dustDevil: [
-        '三个尘卷风排成一列从车前经过，最细的那个像个驼背的老人。你把车速放慢，等它们过去。',
-        '一个尘卷风贴着车边擦过，车身被吹得晃了一下，车里的空水壶哐当响。',
-        '远处地平线上，尘卷风一个接一个地冒出来，像一排从地里钻出来的幽灵。'
-    ],
-    debris: [
-        '路边散落着半块被沙子埋住的太阳能电池板，你用脚踢了踢，发现还能用。',
-        '一个生锈的金属箱半埋在沙里，打开一看，里面是一叠被晒得发脆的地图。',
-        '一节断裂的履带躺在沙里，你把它搬上车，说不定能拆出零件。'
-    ],
-    pathfinder: [
-        '探路者号遗址到了。沙尘把它的太阳能板盖住了一半，你蹲下来，用刷子一点点扫掉上面的沙。',
-        '你在探路者号残骸旁站了很久。这台小探测器在火星上工作了三个多月，比你现在活得久多了。',
-        '探路者号的相机歪着脑袋看着天空，你忍不住帮它转了个方向。'
-    ],
-    base: [
-        '回到营地。居住舱的舱门被沙埋了一半，你用铲子清理出一条路。',
-        '营地里的空气压缩机还在嗡嗡响，你检查了一遍氧气罐，一切正常。',
-        '居住舱前的土豆苗绿得刺眼。你蹲下来，用指尖碰了碰最矮的那株。'
-    ],
-    camp: [
-        '天黑了，你把车停在背风坡，钻进车里，关灯，听着沙粒敲打车体的声音。',
-        '你把座椅放平，裹上睡袋，调好闹钟，然后望着车顶发呆。',
-        '你在车里煮了一小锅热水，热气在冰冷的舱壁上凝成水滴。'
-    ],
-    meteor: [
-        '一颗小陨石拖着淡淡的尾迹划过茶色天空，落在不远处，扬起一小片尘。',
-        '夜里，火卫一从头顶掠过，投下的影子短暂地扫过车顶。',
-        '火卫二慢吞吞地划过天边，像一个走得很快的小点。'
-    ],
-    hill: [
-        '你爬上一个缓坡，车头翘起，能看见很远的地方。远处的地平线是红褐色的，和天空几乎分不清。',
-        '翻过一道沙脊，车外的世界突然开阔了，风把地面吹出一层层波纹。',
-        '你开到一个高点，把车停下，用望远镜看了很久，确认前面没有大的障碍。'
-    ],
-    crater: [
-        '你沿着陨石坑边缘开了一段，坑壁上的岩层一层层剥落下来，像切开的千层饼。',
-        '坑底积着细细的红沙，你顺着斜坡往下开了几十米，又小心地开了上来。',
-        '坑沿的岩石被风吹出了尖锐的边缘，你只能绕着走。'
-    ],
-    rocks: [
-        '一大片碎石带，你把速度降到每小时五公里，一点一点挪过去。',
-        '一块石头卡在履带里，你下车，用撬棍把它敲了出来。',
-        '你发现地上有很多细小的圆形石子，像地球上的弹珠。'
-    ],
-    valley: [
-        '谷壁在两侧升起来，风在谷口被挤成一束，发出低低的哨声。',
-        '你把车开进谷底，阳光被两边的岩壁挡掉一半，车里一下暗了下来。',
-        '谷底的沙特别细，履带陷进去半截，你费了好大劲才开出来。'
-    ],
-    signal: [
-        '你在沙地上竖起了天线，把频率对准地球的方向，然后坐在车里听了一个小时静电声。',
-        '通讯器里传来一阵断续的滴答声，你把音量调到最大，仔细分辨。',
-        '你给地球发了一条简短的消息，然后继续赶路。'
-    ],
-    plant: [
-        '你把一株刚出芽的土豆苗小心地装进保温盒，准备带回去。',
-        '一株土豆苗长得歪歪扭扭，你给它绑了一根小木棍做支撑。',
-        '你蹲在土豆苗旁边看了很久，然后开始计算土壤里的含水量。'
-    ]
-};
-
-const DUST_STORM_LINES = [
-    '车窗外的红沙一阵阵扫过，像有人在玻璃上抹了一层颜料。',
-    '能见度不到十米，你把车速压到最慢，盯着导航点一点一点挪。',
-    '沙粒打在车壳上噼啪作响，你把暖风又开大了一格。',
-    '车灯在沙尘里照出一小团昏黄的光，再远一点就被吞掉了。',
-    '你关掉了不必要的外设，把每一瓦电都留给电机和取暖。',
-    '沙暴把远处的山影抹平了，天和地是同一种颜色。'
-];
-const PHENOMENA = [
-    '一阵风把红沙吹成一堵薄薄的沙幕，从车前慢慢飘过。',
-    '你在沙地上发现了两个浅浅的凹陷，像有人走过，但走了几步就消失了。',
-    '沙地上有一串整齐的小坑，是灰尘把石子慢慢顶开留下的痕迹。',
-    '你把耳朵贴在车壁上，能听见外面风的声音，像很远的地方有人在吹口琴。',
-    '车里的温度计从 -20℃ 升到了 -5℃，太阳一出来，火星就变得温和。',
-    '你把车停在路边，拧开保温壶，喝了一小口温水，然后又拧紧。',
-    '沙子在地面上堆出一个个小小的波纹，形状和地球上海滩上的一模一样。',
-    '远处的山峦因为空气折射，看起来像悬浮在地平线上。',
-    '你在笔记本上画了一张今天的路线图，画得很认真。',
-    '车里的空气过滤器嗡嗡作响，你盯着压力表看了很久。',
-    '你把一块小石头扔出去，它在红沙里滚了两圈就停住了。',
-    '太阳很小，比地球上看到的要小一圈。你用拇指比了比，刚好能盖住。'
-];
-
-const EVENTS = [
-    { icon: '💡', text: '路上发现一截还能用的电线，你把它卷起来收进了工具箱。', kind: 'event' },
-    { icon: '🔧', text: '火星车左前轮发出奇怪的响声，你下车检查，发现履带里卡了一块石头。', kind: 'event' },
-    { icon: '🧊', text: '你在一处阴凉处发现了一层薄薄的水冰，用手铲刮了一小袋，准备带回营地做水循环。', kind: 'event' },
-    { icon: '📡', text: '你把车停在一处高地，成功和地球建立了一次短暂的联络。', kind: 'radio' },
-    { icon: '📻', text: '通讯器里传来地球发来的天气简报：未来几天南部有沙暴，建议加快进度。', kind: 'radio' },
-    { icon: '🥔', text: '你在车上清点土豆：一共剩下几百个，还有一半可以吃。', kind: 'event' },
-    { icon: '📓', text: '你把今天的见闻记在笔记本上，写着写着发现自己已经写满了三页。', kind: 'event' },
-    { icon: '🌡️', text: '温度计显示外面零下四十度。你把空调调高了一格，然后又调了回去。', kind: 'event' },
-    { icon: '🧭', text: '导航系统开始漂移，你改用手动罗盘校对方向。', kind: 'event' },
-    { icon: '🪨', text: '一块大石头挡住了去路，你绕了很远，多开了好几个小时。', kind: 'event' },
-    { icon: '⏱️', text: '你开始计算火星日和地球日的差别：火星的一天比地球长了将近四十分钟。', kind: 'event' },
-    { icon: '🥔', text: '你在心里默念：土豆是明天的事。', kind: 'event' }
-];
-
-/* 路线节点上的一段短句（第二人称） */
-const MILESTONE_LINES = [
-    '车停在坡上，你熄了火，听着电机冷却的咔哒声。',
-    '你下车活动了一下僵硬的腿，风把沙子灌进领口。',
-    '你把地图摊在方向盘上，用铅笔在当前位置画了一个圈。',
-    '你在笔记本上写：今天这段路，记下来了。',
-    '你抬头看了看天，天色像被谁调低了饱和度。',
-    '履带碾过的地方，留下两道浅浅的印子。'
-];
-
-const HERO_NAMES = ['马克·沃特尼', '梅丽莎·刘易斯', '克里斯·贝克', '亚历克斯·沃格尔', '贝丝·约翰森', '里克·马丁内斯'];
-
-/* ============================ 5. 特殊日子（并入每日开场，不单独成页） ============================ */
-/* 只在当天第一次打开时出现一句；不预告，不列出未来。文案用第二人称，必要时用 TA。 */
-const SPECIAL_DAYS = [
-    { day: 1,  text: '沙暴把居住舱的舷窗埋了一半。你在舱里翻了个身，腰侧一阵剧痛——那根被吹断的天线还插在那里。' },
-    { day: 4,  text: '居住舱角落还有一袋真空包装的土豆。你挑了几个切开，埋进用泥土调好的种植箱里，浇了水。' },
-    { day: 10, text: '你把通讯设备架在探路者号残骸旁边，调到某个频率。静电里突然冒出一句人声，问：「有人吗？」' },
-    { day: 21, text: '沙尘散了。你站在车外，看着茶色的天空，第一次觉得它有点亲切。' },
-    { day: 49, text: '夜里，你躺在车里，透过车窗看着两个月亮。一个跑得很快，一个很慢。' },
-    { day: 73, text: '入夜后风更猛了，车窗外什么都看不见，只有沙粒敲打车体的声音。' }
-];
 
 /* 按天数开锁的成就（书名/剧情彩蛋） */
 const ACHIEVEMENTS = [
@@ -1461,16 +1267,15 @@ function progressKm() {
     return data.totalKm;
 }
 
-/* 当前在路线上的位置（按里程插值） */
+/* 当前在路线上的位置（按累计里程插值） */
 function routePosition(km) {
-    const total = SCRIPT_ROUTE[SCRIPT_ROUTE.length - 1].day - SCRIPT_ROUTE[0].day;
     const nodes = SCRIPT_ROUTE;
     const first = nodes[0];
     if (!(km > 0)) return { from: null, to: first, t: 0, site: 'base' };
     let acc = 0;
     for (let i = 1; i < nodes.length; i++) {
         const a = nodes[i - 1], b = nodes[i];
-        const len = Math.max(1, b.day - a.day);
+        const len = Math.max(0.1, b.km - a.km);
         if (acc + len > km) {
             return { from: a, to: b, t: (km - acc) / len, site: b.site, node: b };
         }
@@ -1479,6 +1284,7 @@ function routePosition(km) {
     const last = nodes[nodes.length - 1];
     return { from: last, to: last, t: 1, site: last.site, node: last, done: true };
 }
+
 function interpolateSite(km) {
     const p = routePosition(km);
     if (!p.from) return { x: MARS_SITES.base.x, y: MARS_SITES.base.y, site: 'base' };
@@ -1493,11 +1299,40 @@ function currentSiteName() {
 }
 function currentSite() { return MARS_SITES[interpolateSite(progressKm()).site] || MARS_SITES.base; }
 
-/* 天气：前两天沿用沙暴（撤离之后的余波），之后按「日期 + 专注量」每天重新抽，一天之内保持稳定 */
+/* 天气：第一天是撤离沙暴的余波，之后按「日期 + 专注量」每天重新抽，一天之内保持稳定 */
+/* 天气种类：只影响见闻与画面，不改变土豆数量 */
+const WEATHER_TYPES = {
+    clear:      { name: '晴朗',       icon: '☀️', mult: 1, sun: 0.9,  desc: '天空是茶色的，阳光很干净。', sky: ['#e8c9a0', '#b8825a'] },
+    windy:      { name: '起风',       icon: '🌬️', mult: 1, sun: 0.7,  desc: '风把细沙贴着地面推着走。', sky: ['#d9b08a', '#9c6a48'] },
+    dust:       { name: '浮尘',       icon: '🌫️', mult: 1, sun: 0.5,  desc: '空气里浮着细尘，能见度一般。', sky: ['#c99a72', '#8a5a3c'] },
+    dustDevil:  { name: '尘卷风',     icon: '🌀', mult: 1, sun: 0.7,  desc: '平原上卷起一个个细细的尘柱。', sky: ['#dcb488', '#96633f'] },
+    dustStorm:  { name: '沙暴',       icon: '🌪️', mult: 1, sun: 0.2,  desc: '红沙漫天，太阳只剩一个模糊的圆盘。', sky: ['#a86544', '#5c2f1e'] },
+    stormRim:   { name: '远处沙墙',   icon: '🏜️', mult: 1, sun: 0.4,  desc: '天边翻涌着一堵沙墙，暂时还没过来。', sky: ['#b87a52', '#6a3a24'] },
+    dustNight:  { name: '夜沙暴',     icon: '🌫️', mult: 1, sun: 0.05, desc: '夜里风声很响，什么也看不见。', sky: ['#3a2418', '#160c08'] },
+    phobos:     { name: '火卫一过境', icon: '🌘', mult: 1, sun: 0.6,  desc: '火卫一从头顶划过，天光暗了一小会儿。', sky: ['#b88a66', '#6d422a'] }
+};
+const WEATHER_SEQ = ['clear', 'windy', 'dust', 'dustDevil', 'clear', 'dustStorm', 'clear', 'phobos'];
+
+/* 少数特殊日子的天气：只在当天生效，不预告，也不连着霸占好几天 */
+const SCRIPT_WEATHER = [
+    { from: 3,  to: 3,  w: 'dustDevil',  title: '尘卷风成群', text: '平原上尘卷风成群结队，在阳光下卷起细尘，像跳舞的幽灵。' },
+    { from: 9,  to: 9,  w: 'phobos',     title: '火卫一过境', text: '火卫一从头顶划过，天光暗了一小会儿。' },
+    { from: 16, to: 16, w: 'stormRim',   title: '南边的沙墙', text: '南方的天空翻涌着巨大的沙暴，像一堵慢慢移动的墙。' },
+    { from: 24, to: 24, w: 'dustNight',  title: '夜里的沙暴', text: '入夜后风更猛了，车窗外什么都看不见，只能听见沙粒敲打车体的声音。' },
+    { from: 40, to: 40, w: 'dustDevil',  title: '尘卷风成群', text: '平原上尘卷风成群结队，卷起细尘，像跳舞的幽灵。' },
+    { from: 60, to: 60, w: 'stormRim',   title: '远处的风暴', text: '远处天边翻涌着一堵沙墙，暂时还没过来。' }
+];
+function scriptWeatherFor(day) {
+    const hits = SCRIPT_WEATHER.filter(s => day >= s.from && day <= s.to);
+    if (!hits.length) return null;
+    return hits[0];
+}
+
 function weatherKindFor(dateStr) {
     const d = dateStr || getToday();
     const day = taskDay(d);
-    if (day <= 2) return 'dustStorm';
+    // 只有第一天是撤离那场沙暴的余波，之后交给每日抽取
+    if (day === 1) return 'dustStorm';
     const sw = scriptWeatherFor(day);
     if (sw) return sw.w;
     const focusMin = sum((data.checkins[d] || []).map(e => numOr(e.duration, 0)));
@@ -1881,6 +1716,126 @@ function backpackCount() { return getRoverState().backpack.length; }
 
 /* ============================ 8d. 食物危机 ============================ */
 
+/* ============================ 4. 场景池（火星车见闻） ============================ */
+/* 求生者都用第二人称「你」来写，只有必须第三人称的地方才用「TA」。 */
+const ROVERS = [
+    { name: '火星车 1 号', icon: '🛻', desc: '阿瑞斯 3 号的勘探车，座椅已经磨出了汗渍。' },
+    { name: '火星车 2 号', icon: '🚙', desc: '和 1 号同款，多装了一个备用水箱。' },
+    { name: '改装拖车', icon: '🚐', desc: '临时焊上的拖车，太阳能电池板捆在顶上。' },
+    { name: '探路者号的电池组', icon: '🔋', desc: '从探路者号遗址拆下来的电池组，被绑在车尾。' }
+];
+
+const PLACES = {
+    dustDevil: [
+        '三个尘卷风排成一列从车前经过，最细的那个像个驼背的老人。你把车速放慢，等它们过去。',
+        '一个尘卷风贴着车边擦过，车身被吹得晃了一下，车里的空水壶哐当响。',
+        '远处地平线上，尘卷风一个接一个地冒出来，像一排从地里钻出来的幽灵。'
+    ],
+    debris: [
+        '路边散落着半块被沙子埋住的太阳能电池板，你用脚踢了踢，发现还能用。',
+        '一个生锈的金属箱半埋在沙里，打开一看，里面是一叠被晒得发脆的地图。',
+        '一节断裂的履带躺在沙里，你把它搬上车，说不定能拆出零件。'
+    ],
+    pathfinder: [
+        '探路者号遗址到了。沙尘把它的太阳能板盖住了一半，你蹲下来，用刷子一点点扫掉上面的沙。',
+        '你在探路者号残骸旁站了很久。这台小探测器在火星上工作了三个多月，比你现在活得久多了。',
+        '探路者号的相机歪着脑袋看着天空，你忍不住帮它转了个方向。'
+    ],
+    base: [
+        '回到营地。居住舱的舱门被沙埋了一半，你用铲子清理出一条路。',
+        '营地里的空气压缩机还在嗡嗡响，你检查了一遍氧气罐，一切正常。',
+        '居住舱前的土豆苗绿得刺眼。你蹲下来，用指尖碰了碰最矮的那株。'
+    ],
+    camp: [
+        '天黑了，你把车停在背风坡，钻进车里，关灯，听着沙粒敲打车体的声音。',
+        '你把座椅放平，裹上睡袋，调好闹钟，然后望着车顶发呆。',
+        '你在车里煮了一小锅热水，热气在冰冷的舱壁上凝成水滴。'
+    ],
+    meteor: [
+        '一颗小陨石拖着淡淡的尾迹划过茶色天空，落在不远处，扬起一小片尘。',
+        '夜里，火卫一从头顶掠过，投下的影子短暂地扫过车顶。',
+        '火卫二慢吞吞地划过天边，像一个走得很快的小点。'
+    ],
+    hill: [
+        '你爬上一个缓坡，车头翘起，能看见很远的地方。远处的地平线是红褐色的，和天空几乎分不清。',
+        '翻过一道沙脊，车外的世界突然开阔了，风把地面吹出一层层波纹。',
+        '你开到一个高点，把车停下，用望远镜看了很久，确认前面没有大的障碍。'
+    ],
+    crater: [
+        '你沿着陨石坑边缘开了一段，坑壁上的岩层一层层剥落下来，像切开的千层饼。',
+        '坑底积着细细的红沙，你顺着斜坡往下开了几十米，又小心地开了上来。',
+        '坑沿的岩石被风吹出了尖锐的边缘，你只能绕着走。'
+    ],
+    rocks: [
+        '一大片碎石带，你把速度降到每小时五公里，一点一点挪过去。',
+        '一块石头卡在履带里，你下车，用撬棍把它敲了出来。',
+        '你发现地上有很多细小的圆形石子，像地球上的弹珠。'
+    ],
+    valley: [
+        '谷壁在两侧升起来，风在谷口被挤成一束，发出低低的哨声。',
+        '你把车开进谷底，阳光被两边的岩壁挡掉一半，车里一下暗了下来。',
+        '谷底的沙特别细，履带陷进去半截，你费了好大劲才开出来。'
+    ],
+    signal: [
+        '你在沙地上竖起了天线，把频率对准地球的方向，然后坐在车里听了一个小时静电声。',
+        '通讯器里传来一阵断续的滴答声，你把音量调到最大，仔细分辨。',
+        '你给地球发了一条简短的消息，然后继续赶路。'
+    ],
+    plant: [
+        '你把一株刚出芽的土豆苗小心地装进保温盒，准备带回去。',
+        '一株土豆苗长得歪歪扭扭，你给它绑了一根小木棍做支撑。',
+        '你蹲在土豆苗旁边看了很久，然后开始计算土壤里的含水量。'
+    ]
+};
+
+const DUST_STORM_LINES = [
+    '车窗外的红沙一阵阵扫过，像有人在玻璃上抹了一层颜料。',
+    '能见度不到十米，你把车速压到最慢，盯着导航点一点一点挪。',
+    '沙粒打在车壳上噼啪作响，你把暖风又开大了一格。',
+    '车灯在沙尘里照出一小团昏黄的光，再远一点就被吞掉了。',
+    '你关掉了不必要的外设，把每一瓦电都留给电机和取暖。',
+    '沙暴把远处的山影抹平了，天和地是同一种颜色。'
+];
+const PHENOMENA = [
+    '一阵风把红沙吹成一堵薄薄的沙幕，从车前慢慢飘过。',
+    '你在沙地上发现了两个浅浅的凹陷，像有人走过，但走了几步就消失了。',
+    '沙地上有一串整齐的小坑，是灰尘把石子慢慢顶开留下的痕迹。',
+    '你把耳朵贴在车壁上，能听见外面风的声音，像很远的地方有人在吹口琴。',
+    '车里的温度计从 -20℃ 升到了 -5℃，太阳一出来，火星就变得温和。',
+    '你把车停在路边，拧开保温壶，喝了一小口温水，然后又拧紧。',
+    '沙子在地面上堆出一个个小小的波纹，形状和地球上海滩上的一模一样。',
+    '远处的山峦因为空气折射，看起来像悬浮在地平线上。',
+    '你在笔记本上画了一张今天的路线图，画得很认真。',
+    '车里的空气过滤器嗡嗡作响，你盯着压力表看了很久。',
+    '你把一块小石头扔出去，它在红沙里滚了两圈就停住了。',
+    '太阳很小，比地球上看到的要小一圈。你用拇指比了比，刚好能盖住。'
+];
+
+const EVENTS = [
+    { icon: '💡', text: '路上发现一截还能用的电线，你把它卷起来收进了工具箱。', kind: 'event' },
+    { icon: '🔧', text: '火星车左前轮发出奇怪的响声，你下车检查，发现履带里卡了一块石头。', kind: 'event' },
+    { icon: '🧊', text: '你在一处阴凉处发现了一层薄薄的水冰，用手铲刮了一小袋，准备带回营地做水循环。', kind: 'event' },
+    { icon: '📡', text: '你把车停在一处高地，成功和地球建立了一次短暂的联络。', kind: 'radio' },
+    { icon: '📻', text: '通讯器里传来地球发来的天气简报：未来几天南部有沙暴，建议加快进度。', kind: 'radio' },
+    { icon: '🥔', text: '你在车上清点土豆：一共剩下几百个，还有一半可以吃。', kind: 'event' },
+    { icon: '📓', text: '你把今天的见闻记在笔记本上，写着写着发现自己已经写满了三页。', kind: 'event' },
+    { icon: '🌡️', text: '温度计显示外面零下四十度。你把空调调高了一格，然后又调了回去。', kind: 'event' },
+    { icon: '🧭', text: '导航系统开始漂移，你改用手动罗盘校对方向。', kind: 'event' },
+    { icon: '🪨', text: '一块大石头挡住了去路，你绕了很远，多开了好几个小时。', kind: 'event' },
+    { icon: '⏱️', text: '你开始计算火星日和地球日的差别：火星的一天比地球长了将近四十分钟。', kind: 'event' },
+    { icon: '🥔', text: '你在心里默念：土豆是明天的事。', kind: 'event' }
+];
+
+/* 路线节点上的一段短句（第二人称） */
+const MILESTONE_LINES = [
+    '车停在坡上，你熄了火，听着电机冷却的咔哒声。',
+    '你下车活动了一下僵硬的腿，风把沙子灌进领口。',
+    '你把地图摊在方向盘上，用铅笔在当前位置画了一个圈。',
+    '你在笔记本上写：今天这段路，记下来了。',
+    '你抬头看了看天，天色像被谁调低了饱和度。',
+    '履带碾过的地方，留下两道浅浅的印子。'
+];
+
 /* 路上能捡到的东西（会放进火星车内部的背包） */
 const ROVER_LOOT = [
     { icon: '🔧', name: '一截电线', desc: '还能用，收进工具箱。' },
@@ -1972,6 +1927,42 @@ function sceneSegment(ctx, i) {
         default: return pick(PHENOMENA);
     }
 }
+/* 每日见闻素材：按「日期 + 专注量」抽一句现场描写，同一天里保持稳定，第二天换新 */
+const DAILY_SCENE_LINES = [
+    '今天风里带着一点静电，摸到车门会被轻轻电一下。',
+    '早上起来，车顶积了薄薄一层沙，扫下去像在扫面粉。',
+    '中午的太阳把影子压得很短，地上的石子全都烫手。',
+    '下午起了一阵小旋风，把刚扫干净的车窗又糊上了一层。',
+    '今天天空的橙色比平时淡，像有人往里兑了水。',
+    '远处的地平线一直在抖，分不清是热浪还是风。',
+    '你在车里找到一颗昨天掉的土豆，上面沾满了沙。',
+    '今天的沙尘特别细，落在手套上一抹就没了。',
+    '气压表的指针比昨天低了一点，你把数值记了下来。',
+    '车轮碾过的沙子上，留下了一串很整齐的纹路。',
+    '你把座椅调高了一格，视野好了不少。',
+    '今天的光线有点怪，所有东西的边缘都带着一层红。',
+    '风从车缝里钻进来，把一张便签吹到了地上。',
+    '收音机里只有静电，你听了十分钟才关掉。',
+    '你数了数车里的土豆，又默默把箱子盖上了。',
+    '今天的沙暴小了一些，远处的山终于露出了轮廓。',
+    '你给自己泡了一杯热水，杯子外壁很快结了一层雾。',
+    '一块小石子卡在挡泥板里，叮叮当当响了一路。',
+    '你在沙地上看到自己的影子被拉得很长，像另一个人。',
+    '今天的气温比昨天暖一点，你把外套的拉链拉开了一半。'
+];
+function dailySceneLine(dateStr) {
+    const d = dateStr || getToday();
+    const h = hashStr('line|' + d + '|' + data.seed);
+    return DAILY_SCENE_LINES[h % DAILY_SCENE_LINES.length];
+}
+
+/* 今天的"现场"：一句随日子变化的描写 + 当天的特殊天气，保证每天打开都有新东西 */
+function dailySceneOpening(dateStr) {
+    const w = weatherFor(dateStr);
+    const sp = specialDayText(dateStr);
+    return `${dailySceneLine(dateStr)}${w.scripted && w.scriptText ? w.scriptText : ''}${sp}`;
+}
+
 function composeScene(ctx) {
     seedRng(hashStr((ctx.date || '') + '|' + (ctx.slot || 0) + '|' + Math.round((ctx.km || 0) * 10) + '|' + (ctx.weather ? ctx.weather.kind : '') + '|' + data.seed));
     const w = ctx.weather || weatherFor(ctx.date);
@@ -2176,6 +2167,17 @@ function calcStats() {
         noBreakStreak: data.noBreakStreak || 0
     };
 }
+
+/* ============================ 12b. 特殊日子（并入每日开场，不单独成页） ============================ */
+/* 只在当天第一次打开时出现一句；不预告，不列出未来。文案用第二人称，必要时用 TA。 */
+const SPECIAL_DAYS = [
+    { day: 1,  text: '沙暴把居住舱的舷窗埋了一半。你在舱里翻了个身，腰侧一阵剧痛——那根被吹断的天线还插在那里。' },
+    { day: 4,  text: '居住舱角落还有一袋真空包装的土豆。你挑了几个切开，埋进用泥土调好的种植箱里，浇了水。' },
+    { day: 10, text: '你把通讯设备架在探路者号残骸旁边，调到某个频率。静电里突然冒出一句人声，问：「有人吗？」' },
+    { day: 21, text: '沙尘散了。你站在车外，看着茶色的天空，第一次觉得它有点亲切。' },
+    { day: 49, text: '夜里，你躺在车里，透过车窗看着两个月亮。一个跑得很快，一个很慢。' },
+    { day: 73, text: '入夜后风更猛了，车窗外什么都看不见，只有沙粒敲打车体的声音。' }
+];
 
 /* ============================ 13. 每日结算辅助 ============================ */
 /* 每天的日志在"第一次看到这一天"时随机抽一个版本，之后固定，避免同一页反复变化 */
@@ -2457,6 +2459,8 @@ function playChime() {
         osc.start(at); osc.stop(at + 1);
     });
 }
+
+
 
 
 /* ============================ 17. 界面渲染 ============================ */
@@ -2870,18 +2874,13 @@ function mapSvg() {
     const pts = [base].concat(SCRIPT_ROUTE.map(n => MARS_SITES[n.site] || base));
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p.x + ' ' + p.y).join(' ');
     const reachedNodes = new Set();
-    let acc = 0;
-    for (let i = 1; i < SCRIPT_ROUTE.length; i++) {
-        const len = Math.max(1, SCRIPT_ROUTE[i].day - SCRIPT_ROUTE[i - 1].day);
-        if (acc + len <= km) reachedNodes.add(i);
-        acc += len;
-    }
+    SCRIPT_ROUTE.forEach((n, i) => { if (km >= n.km) reachedNodes.add(i); });
     let doneD = '';
     if (km > 0) {
         const donePts = [base];
         let accKm = 0;
         for (let i = 1; i < SCRIPT_ROUTE.length; i++) {
-            const len = Math.max(1, SCRIPT_ROUTE[i].day - SCRIPT_ROUTE[i - 1].day);
+            const len = Math.max(0.1, SCRIPT_ROUTE[i].km - SCRIPT_ROUTE[i - 1].km);
             if (accKm + len <= km) { donePts.push(pts[i]); accKm += len; }
             else {
                 const t = (km - accKm) / len;
@@ -2899,7 +2898,7 @@ function mapSvg() {
     const nodes = SCRIPT_ROUTE.map((n, i) => {
         const p = pts[i + 1];
         const cls = reachedNodes.has(i) ? 'node reached' : 'node';
-        return `<circle class="${cls}" cx="${p.x}" cy="${p.y}" r="1.5"><title>第 ${n.day} 天 · ${escHtml(n.name)}</title></circle>`;
+        return `<circle class="${cls}" cx="${p.x}" cy="${p.y}" r="1.5"><title>${fmtKg(n.km, 0)} km · ${escHtml(n.name)}</title></circle>`;
     }).join('');
     const labels = MAP_LABELS.map(l => {
         const here = (l.t === '营地' && pos.site === 'base') || Math.hypot((l.x - pos.x), (l.y - pos.y)) < 1.6;
@@ -2929,12 +2928,13 @@ function mapSvg() {
 
 function renderMapPanel() {
     const w = weatherFor(getToday());
-    const nextNode = SCRIPT_ROUTE.find(n => n.day > storyDay()) || SCRIPT_ROUTE[SCRIPT_ROUTE.length - 1];
+    const km = data.totalKm;
+    const nextNode = nextRouteNode(km);
     const here = currentSiteName();
     const strip = SCRIPT_ROUTE.map(n => {
-        const done = n.day <= storyDay();
-        const cur = !done && n === nextNode;
-        return `<div class="route-node ${done ? 'done' : ''} ${cur ? 'current' : ''}"><span class="rn-day">第 ${n.day} 天</span><span class="rn-name">${escHtml(n.name)}</span></div>`;
+        const done = km >= n.km;
+        const cur = n === nextNode;
+        return `<div class="route-node ${done ? 'done' : ''} ${cur ? 'current' : ''}"><span class="rn-day">${fmtKg(n.km, 0)} km</span><span class="rn-name">${escHtml(n.name)}</span></div>`;
     }).join('');
     const nowKind = w.kind;
     // 天气图鉴只讲天气本身，不按日子预设，避免剧透
@@ -2951,7 +2951,7 @@ function renderMapPanel() {
             <span><i style="background:#fff3d0"></i>当前位置</span>
             <span><i style="background:#ff9a4d"></i>走过的节点</span>
             <span><i style="background:#2a1a12;border:1px solid rgba(255,200,160,.5)"></i>路线节点</span>
-            <span>下一个节点：第 ${nextNode.day} 天 ${escHtml(nextNode.name)}</span>
+            <span>${nextNode ? `下一个节点：${fmtKg(nextNode.km, 0)} km · ${escHtml(nextNode.name)}（还差 ${fmtKg(Math.max(0, nextNode.km - km), 1)} km）` : '已经走完全程'}</span>
         </div>
         <h4>🧭 路线节点</h4>
         <div class="route-strip">${strip}</div>
