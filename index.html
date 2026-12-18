@@ -570,6 +570,25 @@
         .checkin-list .btn-delete-checkin:hover { background: rgba(224, 85, 85, 0.15); }
         .inline-edit { width: 80%; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--accent); background: rgba(0, 0, 0, 0.25); color: var(--text); font-size: 0.85rem; outline: none; }
 
+        /* 去火星的入口按钮 */
+        .mars-entry-btn {
+            position: fixed; top: 14px; left: 14px; z-index: 999;
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 14px; border-radius: 999px;
+            background: rgba(242, 193, 78, 0.12);
+            border: 1px solid rgba(242, 193, 78, 0.45);
+            color: var(--gold, #f2c14e); font-size: 0.8rem; font-weight: 700;
+            text-decoration: none; cursor: pointer;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+            transition: all 0.25s ease;
+            backdrop-filter: blur(6px);
+        }
+        .mars-entry-btn:hover { background: rgba(242, 193, 78, 0.25); transform: translateY(-1px); }
+        .mars-entry-btn .dot { width: 7px; height: 7px; border-radius: 50%; background: #ff8a3d; box-shadow: 0 0 8px #ff8a3d; }
+        @media (max-width: 768px) {
+            .mars-entry-btn { top: 8px; left: 8px; padding: 6px 10px; font-size: 0.72rem; }
+        }
+
         @media (max-width: 768px) {
             .main-layout { flex-direction: column; gap: 12px; }
             .sidebar { width: 100%; flex-direction: column; gap: 10px; }
@@ -951,6 +970,8 @@
 <button id="themeToggleBtn" class="theme-toggle-btn" title="切换背景主题">
     🎨
 </button>
+<!-- 去火星 DLC -->
+<a class="mars-entry-btn" href="./docs/mars-dlc/" title="去火星：卡卡查克 · 火星救援 DLC"><span class="dot"></span>🚀 去火星</a>
 <div class="app-container">
     <div class="header">
         <h1>❄️ 卡卡查克 · 雪原冒险日志</h1>
