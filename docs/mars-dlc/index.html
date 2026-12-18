@@ -522,6 +522,28 @@
         .bg-credit { font-size: 0.62rem; color: var(--text3); margin-top: 6px; line-height: 1.6; }
         .bg-credit a { color: var(--text2); }
 
+        /* ===== 难任务卡片 ===== */
+        .task-card { margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(242, 193, 78, 0.35); background: linear-gradient(180deg, rgba(242, 193, 78, 0.08), rgba(242, 193, 78, 0.02)); }
+        .task-card.empty { border-style: dashed; border-color: rgba(255, 200, 160, 0.25); background: rgba(0, 0, 0, 0.12); }
+        .tc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+        .tc-title { font-size: 0.82rem; font-weight: 700; color: var(--gold); }
+        .tc-progress { font-size: 0.7rem; color: var(--text2); }
+        .tc-name { font-size: 1.05rem; font-weight: 800; color: var(--text); margin: 4px 0 2px; }
+        .tc-why { font-size: 0.72rem; color: var(--text3); margin-bottom: 8px; }
+        .tc-body { font-size: 0.76rem; color: var(--text2); line-height: 1.75; margin-bottom: 8px; }
+        .tc-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+        .tc-note { margin-top: 8px; font-size: 0.68rem; color: var(--text3); line-height: 1.6; }
+        .tc-skip { margin-top: 8px; font-size: 0.72rem; color: var(--gold); }
+        .task-steps { display: flex; flex-direction: column; gap: 5px; }
+        .task-step { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255, 200, 160, 0.12); background: rgba(0, 0, 0, 0.14); font-size: 0.76rem; color: var(--text2); }
+        .task-step.current { border-color: rgba(242, 193, 78, 0.55); color: var(--text); background: rgba(242, 193, 78, 0.06); }
+        .task-step.done { opacity: 0.55; text-decoration: line-through; }
+        .ts-idx { flex: 0 0 20px; text-align: center; font-weight: 700; color: var(--gold); }
+        .ts-text { flex: 1 1 auto; line-height: 1.5; }
+        .ts-est { flex: 0 0 auto; font-size: 0.66rem; color: var(--text3); }
+        .skip-reasons { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+        .skip-reasons .btn { justify-content: flex-start; text-align: left; }
+
         /* ===== 共享记录卡片 ===== */
         .share-card { margin: 6px 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px dashed rgba(255, 200, 160, 0.3); background: rgba(255, 214, 180, 0.05); }
         .share-title { font-size: 0.82rem; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
@@ -1847,6 +1869,118 @@ const ROVER_LOOT = [
     { icon: '📓', name: '一页笔记', desc: '字迹潦草，落款是别人的名字。' }
 ];
 
+/* ============================ 难任务 · 关卡 ============================ */
+/* 一个"难任务"拆成 3 个 5–15 分钟的关卡，完成一个解锁下一个。
+   关卡完成后才推进；没碰它时，火星车的路线节点不推进（见闻照常），但不锁土豆钟。
+   数据存在共享的 kaka_task_queue 里，雪原那边也读同一份。 */
+const TASK_KEY = 'kaka_task_queue';
+const TASK_MAX = 2;            // 最多挂 2 个
+const TASK_STEP_MIN = 5;       // 默认第一关只要 5 分钟
+const TASK_STEP_MAX = 15;
+const TASK_REWARD_KG = 0.5;    // 清掉一个障碍给 0.5 kg 土豆
+
+function readTaskQueue() {
+    try {
+        const raw = localStorage.getItem(TASK_KEY);
+        if (!raw) return { tasks: [], lastDone: null };
+        const d = JSON.parse(raw);
+        if (!d || typeof d !== 'object') return { tasks: [], lastDone: null };
+        if (!Array.isArray(d.tasks)) d.tasks = [];
+        return d;
+    } catch (e) { return { tasks: [], lastDone: null }; }
+}
+function writeTaskQueue(q) {
+    try { localStorage.setItem(TASK_KEY, JSON.stringify(q)); return true; } catch (e) { return false; }
+}
+function activeTasks() { return readTaskQueue().tasks.filter(t => t && t.status !== 'done'); }
+function currentTask() { return activeTasks()[0] || null; }
+function currentStep(task) {
+    if (!task) return null;
+    return (task.steps || []).find(s => s && s.status !== 'done') || null;
+}
+
+/* 拆关卡：按"小到不会拒绝"的原则给 3 个默认关卡 */
+function defaultSteps(title) {
+    return [
+        { id: 's1', text: `打开「${title}」，只做 ${TASK_STEP_MIN} 分钟，不求做完`, estimateMin: TASK_STEP_MIN, status: 'todo' },
+        { id: 's2', text: `把「${title}」拆成 3 件更小的事，写下第一件`, estimateMin: 8, status: 'todo' },
+        { id: 's3', text: `完成「${title}」的第一个小产出，做完就停`, estimateMin: TASK_STEP_MAX, status: 'todo' }
+    ];
+}
+
+function addHardTask(title, why) {
+    const q = readTaskQueue();
+    if (q.tasks.filter(t => t && t.status !== 'done').length >= TASK_MAX) {
+        return { ok: false, msg: `一次最多挂 ${TASK_MAX} 个难任务，先清掉一个吧。` };
+    }
+    const name = String(title || '').trim();
+    if (!name) return { ok: false, msg: '先写个任务名。' };
+    const now = Date.now();
+    const t = {
+        id: 't' + now, title: name, why: String(why || '').trim(),
+        steps: defaultSteps(name), status: 'open',
+        createdAt: now, dueHint: '', sessionIds: []
+    };
+    q.tasks.push(t);
+    writeTaskQueue(q);
+    return { ok: true, task: t };
+}
+function removeHardTask(id) {
+    const q = readTaskQueue();
+    q.tasks = q.tasks.filter(t => t.id !== id);
+    writeTaskQueue(q);
+}
+
+/* 完成当前关卡：解锁下一个；全部完成 → 任务 done + 给奖励 */
+function completeStep(taskId) {
+    const q = readTaskQueue();
+    const t = q.tasks.find(x => x.id === taskId);
+    if (!t) return { ok: false, msg: '任务不存在' };
+    const step = currentStep(t);
+    if (!step) return { ok: false, msg: '没有待完成的关卡' };
+    step.status = 'done';
+    step.doneAt = Date.now();
+    t.lastStepAt = Date.now();
+    let finished = false;
+    if (!currentStep(t)) {
+        t.status = 'done';
+        t.doneAt = Date.now();
+        finished = true;
+        // 奖励：清掉障碍给 0.5 kg 土豆
+        data.totalKg = round2(numOr(data.totalKg, 0) + TASK_REWARD_KG);
+        pushJournal({ date: getToday(), time: nowTimeStr(), kind: 'task', icon: '🧱', text: `清掉障碍「${t.title}」：全部关卡完成，+${fmtKg(TASK_REWARD_KG)} kg 土豆`, meta: '难任务' });
+    }
+    q.lastDone = Date.now();
+    writeTaskQueue(q);
+    saveData();
+    return { ok: true, finished, task: t, step };
+}
+
+/* 跳过：允许，但要说原因，并给出降级方案 */
+function skipHardTask(taskId, reason) {
+    const q = readTaskQueue();
+    const t = q.tasks.find(x => x.id === taskId);
+    if (!t) return { ok: false };
+    t.skips = (t.skips || 0) + 1;
+    t.skipReason = reason || '';
+    t.lastSkipAt = Date.now();
+    const advice = {
+        hard: '那就再拆小：只做 2 分钟，打开文件就算完成这一关。',
+        unclear: '先别做，只列提纲：写下你卡住的那一句。',
+        tired: '今天只做 2 分钟；做不到就明天再说，不扣任何东西。'
+    }[reason] || '明天只做 5 分钟就行。';
+    writeTaskQueue(q);
+    return { ok: true, advice };
+}
+
+/* 难任务是否挡住了路线：有未完成的难任务且今天还没碰过它 */
+function taskBlocksRoute() {
+    const t = currentTask();
+    if (!t) return false;
+    const touchedToday = (t.steps || []).some(s => s && s.doneAt && getLocalDate(s.doneAt) === getToday());
+    return !touchedToday;
+}
+
 /* ============================ 9. 见闻生成 ============================ */
 /* 见闻不再"一次专注一段"，而是：开始专注时铺开一段，之后每专注满 10 分钟续写一句。
    刷新页面后从存档里恢复，只有攒够新的一段才看得到新内容。 */
@@ -2385,6 +2519,16 @@ function finishTimer(auto) {
         timer.lastResult.sceneGrew = grew;
         timer.lastResult.sceneSegs = prog.segs;
         timer.lastResult.canGo = canGo;
+        // 这轮专注挂的是难任务关卡：满 1 分钟就算这一关完成（目标是"碰它"）
+        const activeT = currentTask();
+        if (activeT && (timer.task || '').indexOf('🧱') === 0) {
+            const stepDone = completeStep(activeT.id);
+            if (stepDone.ok) {
+                timer.lastResult.taskDone = true;
+                timer.lastResult.taskFinished = stepDone.finished;
+                timer.lastResult.taskTitle = activeT.title;
+            }
+        }
         const newAch = syncAchievements();
         saveTimer();
         if (rec.kg > 0) showToast(`🥔 收获 ${fmtKg(rec.kg)} kg 土豆 · 火星车前进 ${fmtKg(rec.km, 1)} km`, 3800);
@@ -2581,6 +2725,125 @@ function switchTab(tab) {
     renderTabs();
 }
 
+/* ---------- 难任务 · 首页卡片 ---------- */
+function taskCardHtml() {
+    const t = currentTask();
+    if (!t) {
+        return `<div class="task-card empty">
+            <div class="tc-head"><span class="tc-title">🧱 难任务</span><span class="hint-text">还没有挂着的难任务</span></div>
+            <div class="tc-body">遇到那种"不难但就是不想做"的事？挂一个在这里，拆成 3 个 5 分钟的小关卡，一次只做一个。</div>
+            <div class="tc-actions"><button class="btn btn-outline btn-sm" id="btnAddTask">➕ 挂一个难任务</button></div>
+        </div>`;
+    }
+    const step = currentStep(t);
+    const doneCount = (t.steps || []).filter(s => s && s.status === 'done').length;
+    const total = (t.steps || []).length;
+    const stepsHtml = (t.steps || []).map((s, i) => {
+        const done = s.status === 'done';
+        const cur = s === step;
+        return `<div class="task-step ${done ? 'done' : ''} ${cur ? 'current' : ''}">
+            <span class="ts-idx">${done ? '✓' : i + 1}</span>
+            <span class="ts-text">${escHtml(s.text)}</span>
+            <span class="ts-est">${s.estimateMin || 5} 分</span>
+        </div>`;
+    }).join('');
+    const skipped = t.skips ? `<div class="tc-skip">已跳过 ${t.skips} 次，没关系，今天只做 5 分钟。</div>` : '';
+    return `<div class="task-card">
+        <div class="tc-head">
+            <span class="tc-title">🧱 今天最不想做的那件事</span>
+            <span class="tc-progress">${doneCount} / ${total} 关</span>
+        </div>
+        <div class="tc-name">${escHtml(t.title)}</div>
+        ${t.why ? `<div class="tc-why">为什么要做：${escHtml(t.why)}</div>` : ''}
+        <div class="task-steps">${stepsHtml}</div>
+        ${skipped}
+        <div class="tc-actions">
+            <button class="btn btn-primary btn-sm" id="btnStartStep">▶ 先做 ${step ? (step.estimateMin || 5) : 5} 分钟</button>
+            <button class="btn btn-outline btn-sm" id="btnSkipTask">今天先不做</button>
+            <button class="btn btn-outline btn-sm" id="btnDoneStep">✓ 这一关做完了</button>
+        </div>
+        <div class="tc-note">没碰它的时候，火星车今天不会往前推进（见闻照常）。做完这一关，下一个关卡才会解锁。</div>
+    </div>`;
+}
+
+function bindTaskCard(c) {
+    const add = $('#btnAddTask', c);
+    if (add) add.onclick = () => openTaskModal();
+    const start = $('#btnStartStep', c);
+    if (start) start.onclick = () => startTaskStep();
+    const skip = $('#btnSkipTask', c);
+    if (skip) skip.onclick = () => openSkipModal();
+    const done = $('#btnDoneStep', c);
+    if (done) done.onclick = () => {
+        const t = currentTask();
+        if (!t) return;
+        const r = completeStep(t.id);
+        if (!r.ok) return;
+        showToast(r.finished ? `🧱 清掉障碍「${t.title}」！+${fmtKg(TASK_REWARD_KG)} kg 土豆` : `✅ 这一关过了，下一关解锁`, 3400);
+        renderAll();
+    };
+}
+
+/* 开始专注并绑定到当前关卡：设成 5 分钟，开始后立刻可点完成 */
+function startTaskStep() {
+    const t = currentTask();
+    if (!t) return;
+    const step = currentStep(t);
+    const min = clamp(numOr(step && step.estimateMin, TASK_STEP_MIN), 1, 120);
+    timer.task = `🧱 ${t.title} · ${step ? step.text : ''}`;
+    timer.mode = 'countdown';
+    timer.totalSeconds = min * 60;
+    timer.elapsedBefore = 0;
+    saveTimer();
+    startTimer();
+    if (timer.status === 'running') showToast(`🧱 开始「${t.title}」· 只要 ${min} 分钟`, 3200);
+}
+
+function openTaskModal() {
+    openModal(`
+        <h3>🧱 挂一个难任务</h3>
+        <div class="modal-day">拆成 3 个 5–15 分钟的小关卡，一次只做一个。</div>
+        <div class="field"><label>任务名</label><input id="taskTitle" type="text" maxlength="40" placeholder="例如：回那封一直没回的邮件"></div>
+        <div class="field"><label>为什么必须做（可选）</label><input id="taskWhy" type="text" maxlength="60" placeholder="例如：拖着更麻烦"></div>
+        <div class="modal-actions">
+            <button class="btn btn-outline btn-sm" id="btnTaskCancel">算了</button>
+            <button class="btn btn-primary btn-sm" id="btnTaskOk">挂上</button>
+        </div>
+    `);
+    const ok = $('#btnTaskOk');
+    if (ok) ok.onclick = () => {
+        const title = ($('#taskTitle') || {}).value || '';
+        const why = ($('#taskWhy') || {}).value || '';
+        const r = addHardTask(title, why);
+        if (!r.ok) { showToast('⚠️ ' + r.msg, 2800); return; }
+        closeModal();
+        renderAll();
+    };
+    const cancel = $('#btnTaskCancel'); if (cancel) cancel.onclick = closeModal;
+}
+
+function openSkipModal() {
+    const t = currentTask();
+    if (!t) return;
+    openModal(`
+        <h3>今天先不做？</h3>
+        <div class="modal-day">选一个原因，我给你换个更小的做法。</div>
+        <div class="skip-reasons">
+            <button class="btn btn-outline btn-sm" data-reason="hard">太难了，不知道从哪下手</button>
+            <button class="btn btn-outline btn-sm" data-reason="unclear">想不清楚要做什么</button>
+            <button class="btn btn-outline btn-sm" data-reason="tired">今天状态不好</button>
+        </div>
+        <div class="modal-actions"><button class="btn btn-outline btn-sm" id="btnSkipCancel">再想想</button></div>
+    `);
+    $('.skip-reasons .btn').forEach(b => b.onclick = () => {
+        const r = skipHardTask(t.id, b.dataset.reason);
+        closeModal();
+        showToast('🧱 ' + (r.advice || '明天只做 5 分钟就行。'), 4200);
+        renderAll();
+    });
+    const c = $('#btnSkipCancel'); if (c) c.onclick = closeModal;
+}
+
 /* ---------- 打卡页 ---------- */
 function renderCheckinPanel() {
     const st = calcStats();
@@ -2626,6 +2889,7 @@ function renderCheckinPanel() {
         ${last.treasure ? `<br>${last.treasure.icon} 还挖到了【${escHtml(last.treasure.name)}】` : ''}
         <span class="h-scene">${escHtml(randChoice(getCrew().voice.chime || ['']))}</span></div>` : '';
     return `
+        ${taskCardHtml()}
         <h3>📝 打卡 · 土豆钟 <span class="sub">专注超过 ${POTATO_MINUTES} 分钟开始计土豆 · ${POTATO_PER_MIN} kg/分钟 · 每天吃 ${fmtKg(DAY_POTATO)} kg，凌晨 ${SETTLE_HOUR} 点结算</span></h3>
         <div class="potato-timer ${timer.status}">
             <div class="timer-head">
@@ -2943,6 +3207,7 @@ function renderMapPanel() {
     }).join('');
     return `
         <h3>🗺️ 路线 · 天气 <span class="sub">当前在 ${escHtml(here)} · 里程 ${fmtKg(data.totalKm, 1)} km</span></h3>
+        ${taskBlocksRoute() ? `<div class="rover-warn danger">🧱 今天还没碰「${escHtml(currentTask().title)}」，火星车停在原地等你。做完一关就解锁路线。</div>` : ''}
         <div class="mars-map-wrap">${mapSvg()}</div>
         <div class="map-legend">
             <span><i style="background:#fff3d0"></i>当前位置</span>
@@ -3363,6 +3628,7 @@ function bindPanelEvents(tab) {
     const c = $('#panelContainer');
     if (!c) return;
     if (tab === 'checkin') {
+        bindTaskCard(c);
         const bs = $('#btnStart'); if (bs) bs.onclick = () => { getAudioCtx(); startTimer(); };
         const bf = $('#btnFinish'); if (bf) bf.onclick = () => finishTimer(false);
         const bm = $('#btnMode'); if (bm) bm.onclick = toggleMode;
@@ -3602,7 +3868,7 @@ window.MarsKaka = {
     get data() { return data; },
     get settings() { return settings; },
     get timer() { return timer; },
-    potatoForMinutes, addCheckin, removeCheckin, updateCheckinTask, composeScene, weatherFor, taskDay, storyDay, runSettlements, settleOnce, roverStatus, mergeSharedRecords, pushToSnow, removeFromSnow, snowCheckins, recalcTotals, roverTick, toggleSolar, runDevice, toggleHeater, canDrive, consumeDrive, addBackpackItem, getRoverState, resetDailyWear, lastSettleKey, nextSettleAt, POTATO_DAILY_KG,
+    potatoForMinutes, addCheckin, removeCheckin, updateCheckinTask, composeScene, weatherFor, taskDay, storyDay, runSettlements, settleOnce, roverStatus, addHardTask, completeStep, skipHardTask, activeTasks, currentTask, currentStep, taskBlocksRoute, startTaskStep, TASK_KEY, TASK_REWARD_KG, mergeSharedRecords, pushToSnow, removeFromSnow, snowCheckins, recalcTotals, roverTick, toggleSolar, runDevice, toggleHeater, canDrive, consumeDrive, addBackpackItem, getRoverState, resetDailyWear, lastSettleKey, nextSettleAt, POTATO_DAILY_KG,
     renderAll, switchTab, startTimer, finishTimer, setPreset, calcStats, interpolateSite, SCRIPT_ROUTE, getCrew, ROVER_MODULES,
     sceneProgress, refreshSceneIfReady, openNewScene, visitCamp, SCENE_SEGMENT_MIN, SCENE_MAX_SEGMENTS
 };
