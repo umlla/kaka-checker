@@ -2256,25 +2256,34 @@ function addCheckin(task, duration) {
     return rec;
 }
 
+/* 在所有日期里找一条记录（支持修改/删除任意一天的记录） */
+function findCheckin(timestamp) {
+    const days = Object.keys(data.checkins || {});
+    for (const d of days) {
+        const arr = data.checkins[d];
+        if (!Array.isArray(arr)) continue;
+        const idx = arr.findIndex(e => e && e.timestamp === timestamp);
+        if (idx >= 0) return { date: d, idx, rec: arr[idx] };
+    }
+    return null;
+}
 function removeCheckin(timestamp) {
-    const today = getToday();
-    if (!Array.isArray(data.checkins[today])) return false;
-    const idx = data.checkins[today].findIndex(e => e && e.timestamp === timestamp);
-    if (idx < 0) return false;
-    const [rec] = data.checkins[today].splice(idx, 1);
+    const hit = findCheckin(timestamp);
+    if (!hit) return false;
+    const { date, idx, rec } = hit;
+    data.checkins[date].splice(idx, 1);
     data.totalKg = round2(Math.max(0, data.totalKg - numOr(rec.kg, 0)));
     data.totalKm = round2(Math.max(0, data.totalKm - numOr(rec.km, 0)));
-    if (!data.checkins[today].length) delete data.checkins[today];
-    removeFromSnow(timestamp, today);
+    if (!data.checkins[date].length) delete data.checkins[date];
+    removeFromSnow(timestamp, date);
     saveData();
     return true;
 }
 function updateCheckinTask(timestamp, newTask) {
-    const today = getToday();
-    const e = (data.checkins[today] || []).find(x => x && x.timestamp === timestamp);
-    if (!e) return false;
-    e.task = newTask;
-    renameInSnow(timestamp, today, newTask);
+    const hit = findCheckin(timestamp);
+    if (!hit) return false;
+    hit.rec.task = newTask;
+    renameInSnow(timestamp, hit.date, newTask);
     saveData();
     return true;
 }
