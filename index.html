@@ -104,6 +104,8 @@
         .stat-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
         .fill-temp { background: linear-gradient(90deg, #4a90d9, #e89050); }
                 .fill-hunger { background: linear-gradient(90deg, #c09040, #f0c060); }
+        .fill-health { background: linear-gradient(90deg, #e05555, #5cb878); }
+        .fill-mood { background: linear-gradient(90deg, #7eb8da, #d0a0e0); }
         
         .tab-nav { display: flex; flex-direction: column; gap: 4px; width: 100%; }
         .tab-btn {
@@ -1000,6 +1002,12 @@
                 <div class="stat"><span class="icon">🍞</span><span class="val" id="hungerVal">70</span>
                     <div class="stat-bar-wrap"><div class="stat-bar-fill fill-hunger" id="hungerBar" style="width:70%"></div></div>
                 </div>
+                <div class="stat"><span class="icon">❤️</span><span class="val" id="healthVal">80</span>
+                    <div class="stat-bar-wrap"><div class="stat-bar-fill fill-health" id="healthBar" style="width:80%"></div></div>
+                </div>
+                <div class="stat"><span class="icon">😊</span><span class="val" id="moodVal">60</span>
+                    <div class="stat-bar-wrap"><div class="stat-bar-fill fill-mood" id="moodBar" style="width:60%"></div></div>
+                </div>
             </div>
             <div class="tab-nav">
                 <button class="tab-btn active" data-tab="checkin">📝 打卡</button>
@@ -1023,34 +1031,34 @@
         const CARD_POOL = {
             "普通": [
                 ["企鹅蛋","一枚圆滚滚的雪原企鹅蛋，带着尚未消散的体温。","你举起企鹅蛋对着光看了看，里面好像有东西在晃动。","旅行者把企鹅蛋裹进围巾里，轻轻拍了拍，嘴里念叨着“快出来吧小家伙”。","support",{"hunger":10}],
-                ["冰晶碎片","阳光透过云层洒下，这块冰晶碎片折射出彩虹。","你把碎片举到眼前，阳光被分解成七彩光带，晃得你眯起了眼。","旅行者把冰晶碎片挂在背包上，走起路来叮叮当当，他时不时回头看一眼，嘴角带着笑。","support",{"mood":0}],
+                ["冰晶碎片","阳光透过云层洒下，这块冰晶碎片折射出彩虹。","你把碎片举到眼前，阳光被分解成七彩光带，晃得你眯起了眼。","旅行者把冰晶碎片挂在背包上，走起路来叮叮当当，他时不时回头看一眼，嘴角带着笑。","support",{"mood":3}],
                 ["保暖袜","用厚实的雪原牦牛绒织成，袜口绣着歪歪扭扭的“探险快乐”。","你把手伸进袜子里试了试，又厚又软，像踩在云朵上。","旅行者立刻脱下湿透的袜子，套上这双保暖袜，用力跺了跺脚，满意地大喊一声“暖和了！”","warm",{"temp":5}],
                 ["雪原蘑菇","只在极夜过后的第一个黎明钻出地面，伞盖泛着淡蓝荧光。","你掰了一小块放进嘴里，先是薄荷般的清凉，然后一股辛辣窜上鼻腔，你忍不住打了个喷嚏。","旅行者把蘑菇切成薄片丢进锅里，汤很快变成了淡蓝色，他尝了一口，舒服地叹了口气。","food",{"hunger":8}],
                 ["冻原浆果","一串凝霜的深紫色小果，酸中带甜。","你摘了一颗丢进嘴里，酸得整张脸皱成一团，可随后涌上来的甜味又让你忍不住多摘了两颗。","旅行者小心翼翼地把浆果一颗颗摘下来，每吃一颗就点一下头，像是在给自己加油。","food",{"hunger":6}],
                 ["雪原炖菜","用冻根茎和野菌炖的一锅杂烩，热气能暖到骨头里。","你揭开锅盖，白汽糊了满脸，闻着有股野菜和蘑菇的鲜。","旅行者捧着锅喝汤，喝完把碗底的料都刮干净了。","food",{"hunger":14,"temp":3}],
-                ["雪狐的脚印","一串逐渐消失在风中的脚印拓印。","你把脚印拓印凑到鼻子前，仿佛还能闻到雪狐留下的淡淡气味。","旅行者把拓印夹进笔记本，对照着指南针看了半天，随后一拍大腿，决定跟着脚印方向走一段试试。","support",{"mood":0}],
+                ["雪狐的脚印","一串逐渐消失在风中的脚印拓印。","你把脚印拓印凑到鼻子前，仿佛还能闻到雪狐留下的淡淡气味。","旅行者把拓印夹进笔记本，对照着指南针看了半天，随后一拍大腿，决定跟着脚印方向走一段试试。","support",{"mood":3}],
                 ["融雪护符","一块刻有简易符文的木牌，能让积雪加速融化。","你把护符贴在额头，感觉到一丝若有若无的温热，还挺舒服。","旅行者把护符插在帐篷边，周围的雪很快化开一小片干燥的地面，他一屁股坐下去，长舒一口气。","warm",{"temp":3}],
                 ["冰原蜂蜜","苔原野蜂酿的蜜，冻成琥珀色的一小块，甜得发腻。","你舔了一小口，甜味在舌尖炸开，冷得发麻的味蕾一下子醒了。","旅行者把蜂蜜块含在嘴里慢慢化，眯着眼睛，像是在回味什么。","food",{"hunger":8}],
-                ["霜花书签","一枚永远保持冰晶形状的透明书签，夹在书页间会散发出清凉的草木香。","你翻开书把书签夹进去，一股清冽的冷香立刻飘了出来，你忍不住深吸一口气。","旅行者把书签夹进日记本，又凑上去闻了闻，然后拿起笔，似乎连字迹都比平时工整了一些。","support",{"mood":0}],
+                ["霜花书签","一枚永远保持冰晶形状的透明书签，夹在书页间会散发出清凉的草木香。","你翻开书把书签夹进去，一股清冽的冷香立刻飘了出来，你忍不住深吸一口气。","旅行者把书签夹进日记本，又凑上去闻了闻，然后拿起笔，似乎连字迹都比平时工整了一些。","support",{"mood":3}],
                 ["旅人热汤配方","手写的配方残页，用雪水、根茎和一点点运气就能煮出驱散严寒的金色热汤。","你辨认着潦草的字迹，发现配方里还画了一只歪歪扭扭的锅，看起来挺有年代感。","旅行者照着残页采集了几样植物，煮沸后果然变成一锅金色热汤，他捧着碗喝得满头大汗，直呼过瘾。","food",{"hunger":15,"temp":5}],
             ],
             "稀有": [
                 ["极光披风","采集极光丝线织成的披风，白天如水般透明，夜晚会流淌着淡绿与紫。","你展开披风抖了抖，在暗处果然泛出幽幽的极光色，你披上转了一圈，感觉自己像一只发光的水母。","旅行者披上披风，在夜色中几乎与极光融为一体，只有他露出的白牙在闪光。","warm",{"temp":5}],
-                ["驯鹿铃","轻轻摇响，清脆的铃声穿透风雪，友善的驯鹿便会循声而来。","你晃了晃铃铛，叮——声音不大但特别清晰，你把它挂在背包上，想象着驯鹿跑来的样子。","旅行者摇了摇铃铛，没一会儿一头驯鹿就探出头来，他笑着跨上去，拍了拍鹿角。","support",{"mood":0}],
-                ["雪原地图·残篇","标有一处神秘冰洞的模糊地图，边缘写着“此地有远古回响”。","你摊开地图看了半天，上面画了好几个叉叉，你用手指顺着路线划过去，觉得宝藏好像近在咫尺。","旅行者把地图铺在雪地上研究了好一会儿，然后用手指比划了一个方向，背起行囊出发。","support",{"mood":0}],
-                ["冰洞密码","一行古老的符文，据说念对它，就能开启某座冰封洞穴的无形之门。","你清了清嗓子，试着念出那串符文，喉咙里发出自己都吓了一跳的低沉共鸣。","旅行者面对冰壁朗声念出符文，冰层果然缓缓裂开一道缝，他犹豫了一下，还是退了回来。","support",{"mood":0}],
+                ["驯鹿铃","轻轻摇响，清脆的铃声穿透风雪，友善的驯鹿便会循声而来。","你晃了晃铃铛，叮——声音不大但特别清晰，你把它挂在背包上，想象着驯鹿跑来的样子。","旅行者摇了摇铃铛，没一会儿一头驯鹿就探出头来，他笑着跨上去，拍了拍鹿角。","support",{"mood":3}],
+                ["雪原地图·残篇","标有一处神秘冰洞的模糊地图，边缘写着“此地有远古回响”。","你摊开地图看了半天，上面画了好几个叉叉，你用手指顺着路线划过去，觉得宝藏好像近在咫尺。","旅行者把地图铺在雪地上研究了好一会儿，然后用手指比划了一个方向，背起行囊出发。","support",{"mood":3}],
+                ["冰洞密码","一行古老的符文，据说念对它，就能开启某座冰封洞穴的无形之门。","你清了清嗓子，试着念出那串符文，喉咙里发出自己都吓了一跳的低沉共鸣。","旅行者面对冰壁朗声念出符文，冰层果然缓缓裂开一道缝，他犹豫了一下，还是退了回来。","support",{"mood":3}],
                 ["暴风雪护符","一枚由冰湖之心打磨的护符，佩戴时风雪会自动绕开你。","你把护符贴近脸颊，周围的空气立刻安静了下来，你甚至能听见自己的呼吸声。","旅行者把护符挂在脖子上，暴风雪果然从他身边绕开了，一只透明的雪精在圈外探头探脑。","warm",{"temp":5}],
-                ["远古冰芯","从千米冰层下取出的冰柱，里面封存着千年前的气泡。","你小心地把冰芯贴到耳边，一阵悠远的风声隐隐传来，你赶紧拿开，揉了揉耳朵。","旅行者把冰芯贴在耳边听了很久，然后默默收好，一整天都若有所思。","support",{"mood":0}],
-                ["霜语者的笔记","半本被冻得硬邦邦的笔记，记载着与冰雪精灵沟通的简单词汇。","你翻开冻硬的书页，找到第一个词念了出来，睫毛上挂着的霜果然化了。","旅行者抱着笔记念念有词，抬头时睫毛上的霜已经消失，他还顺便学会了第二个词，开心得像个孩子。","support",{"health":0}],
-                ["雪鹿角冠","自然脱落的雪鹿角制成的头冠，戴上后能短暂听懂野生动物的闲聊。","你小心翼翼地把角冠戴在头上，窗外鸟叫突然变成了碎碎念，你赶紧摘下来，笑着摇头。","旅行者戴着角冠走了几步，忽然噗嗤笑出声来，然后摘下角冠自言自语道：“原来松鼠脾气这么大。”","support",{"mood":0}],
+                ["远古冰芯","从千米冰层下取出的冰柱，里面封存着千年前的气泡。","你小心地把冰芯贴到耳边，一阵悠远的风声隐隐传来，你赶紧拿开，揉了揉耳朵。","旅行者把冰芯贴在耳边听了很久，然后默默收好，一整天都若有所思。","support",{"mood":3}],
+                ["霜语者的笔记","半本被冻得硬邦邦的笔记，记载着与冰雪精灵沟通的简单词汇。","你翻开冻硬的书页，找到第一个词念了出来，睫毛上挂着的霜果然化了。","旅行者抱着笔记念念有词，抬头时睫毛上的霜已经消失，他还顺便学会了第二个词，开心得像个孩子。","support",{"health":2}],
+                ["雪鹿角冠","自然脱落的雪鹿角制成的头冠，戴上后能短暂听懂野生动物的闲聊。","你小心翼翼地把角冠戴在头上，窗外鸟叫突然变成了碎碎念，你赶紧摘下来，笑着摇头。","旅行者戴着角冠走了几步，忽然噗嗤笑出声来，然后摘下角冠自言自语道：“原来松鼠脾气这么大。”","support",{"mood":3}],
                 ["永霜火种","装在琉璃瓶中的一簇幽蓝火焰，不散发热量却能照亮黑暗。","你拧开瓶盖，幽蓝的光瞬间照亮了墙角，你借着光看清了墙上的小字。","旅行者把瓶子挂在胸前，夜路一下子变得明亮，他大步流星地走着，嘴里还哼起了小调。","warm",{"temp":3}],
             ],
             "传说": [
-                ["冰封王座","传说中的雪原之主曾使用的王座，寒气逼人。","你小心翼翼地坐上去，屁股传来一阵刺骨凉意，但脑海里闪过的画面让你愣了好一会儿。","旅行者抚摸着王座的扶手，神情庄重地坐了良久，起身后向着王座深深鞠了一躬。","support",{"mood":0}],
-                ["永恒极夜","能冻结时光的宝石，只在连续七天坚持后显现。","你握紧宝石，窗外的飘雪好像真的变慢了，你甚至能看清每一片雪花的棱角。","旅行者把宝石贴在胸口，周围的风雪仿佛静止了一瞬，他轻轻呼出一口气，那白雾在空中停留了很久。","support",{"mood":0}],
-                ["冰霜巨人的心脏","一颗仍在缓慢跳动的冰蓝色心脏。","你把手放上去，扑通…扑通…沉稳的节奏让你不由得放慢了呼吸。","旅行者双手捧着心脏，一路都轻手轻脚，生怕惊醒了沉睡的巨人，连说话都变成了耳语。","medical",{"health":0}],
-                ["极地星辰之泪","一颗坠落在雪原深处的星核碎片，内部流淌着液态的星光。","你轻轻触碰它，指尖立刻泛起一阵星辉，耳边仿佛响起空灵的旋律。","旅行者把星辰之泪贴在耳畔，闭上眼睛站了很久，再睁开眼时，他的眼眶有些湿润。","support",{"mood":0}],
-                ["雪灵契约","一张用冰丝织成的古老卷轴，以永不融化的墨水写着：以你的名字交换，雪原将记住你的一切。","你展开卷轴，笔迹泛着幽幽蓝光，签名处留白的地方好像有种吸力，但你忍住了没签。","旅行者将卷轴贴身收好，一整天都显得格外安静，偶尔会摸摸胸口，确认卷轴还在。","support",{"mood":0}],
+                ["冰封王座","传说中的雪原之主曾使用的王座，寒气逼人。","你小心翼翼地坐上去，屁股传来一阵刺骨凉意，但脑海里闪过的画面让你愣了好一会儿。","旅行者抚摸着王座的扶手，神情庄重地坐了良久，起身后向着王座深深鞠了一躬。","support",{"mood":3}],
+                ["永恒极夜","能冻结时光的宝石，只在连续七天坚持后显现。","你握紧宝石，窗外的飘雪好像真的变慢了，你甚至能看清每一片雪花的棱角。","旅行者把宝石贴在胸口，周围的风雪仿佛静止了一瞬，他轻轻呼出一口气，那白雾在空中停留了很久。","support",{"mood":3}],
+                ["冰霜巨人的心脏","一颗仍在缓慢跳动的冰蓝色心脏。","你把手放上去，扑通…扑通…沉稳的节奏让你不由得放慢了呼吸。","旅行者双手捧着心脏，一路都轻手轻脚，生怕惊醒了沉睡的巨人，连说话都变成了耳语。","medical",{"health":2}],
+                ["极地星辰之泪","一颗坠落在雪原深处的星核碎片，内部流淌着液态的星光。","你轻轻触碰它，指尖立刻泛起一阵星辉，耳边仿佛响起空灵的旋律。","旅行者把星辰之泪贴在耳畔，闭上眼睛站了很久，再睁开眼时，他的眼眶有些湿润。","support",{"mood":3}],
+                ["雪灵契约","一张用冰丝织成的古老卷轴，以永不融化的墨水写着：以你的名字交换，雪原将记住你的一切。","你展开卷轴，笔迹泛着幽幽蓝光，签名处留白的地方好像有种吸力，但你忍住了没签。","旅行者将卷轴贴身收好，一整天都显得格外安静，偶尔会摸摸胸口，确认卷轴还在。","support",{"mood":3}],
                 ["凛冬长笛","由远古冰髓雕刻而成的长笛，吹响时能召唤温柔的雪。","你举起长笛轻轻吹了一下，一缕几乎听不见的音符飘出，窗外的风立刻安静了一瞬。","旅行者拿起长笛吹出一段悠扬的旋律，咆哮的风雪竟然真的渐渐平息，一缕阳光也随之洒下。","warm",{"temp":10}],
                 ["霜裔王冠","历代雪原守护者代代相传的王冠，佩戴后会浮现历代守护者的虚影。","你捧起王冠，上面沉淀着岁月的重量，你深吸一口气，没有戴上去，但隐约听到了低语。","旅行者单膝跪地，郑重地戴上王冠，起身时眼神变得无比坚毅，仿佛有无数雪原前辈站在他身后。","support",{}],
                 ["热可可","一罐在怀里捂热的可可粉，冲开就是一杯暖到指尖的热饮。","你拧开罐子闻了闻，苦甜的可可香混着雪的味道，让人想立刻喝一口。","旅行者把可可冲进热水里，捧在手里小口小口地喝，哈出一团白气。","food",{"hunger":8,"temp":2}],
@@ -1080,35 +1088,35 @@
                 ["干酪块","压制风干的驯鹿奶酪，质地坚硬但奶香浓郁，可快速为身体提供热量。","你掰下一小块，硬得差点崩了牙，但化开后的奶香和咸味让人精神一振。","旅行者把干酪块扔进热水里化开，搅成一碗淡黄色的热汤，喝得满头细汗。","food",{"hunger":8}],
                 ["风干鱼片","用冰泉里的小银鱼剖片风干而成，薄得透光，保留了大半鲜味。","你对着光看了看，鱼片边缘泛着淡淡的银色，撕下一丝放进嘴里，咸鲜味很足。","旅行者把鱼片撕成细丝，就着雪一口一口咽下去，吃完还舔了舔嘴唇。","food",{"hunger":7}],
                 ["苔原燕麦饼","把苔原上的野生燕麦压成饼，再在石板上烤得焦黄，带着质朴的谷物香。","你啃了一口，饼子又硬又糙，但越嚼越有一股阳光的味道，很踏实。","旅行者用石头把饼子敲碎泡进水里，呼噜噜地喝完，擦了擦嘴角，力气似乎回来了。","food",{"hunger":9}],
-                ["雪根脆片","一种生长在冻土下的球根，切片后烤脆，吃起来像薯片但更甜。","你拿起一片，薄薄脆脆的，带着一丝自然的焦糖味，让人想一把一把地吃。","旅行者咔嚓咔嚓地嚼着脆片，吃得眉开眼笑，还把掉落的碎屑喂给了一只路过的雪雀。","food",{"hunger":6}],
+                ["雪根脆片","一种生长在冻土下的球根，切片后烤脆，吃起来像薯片但更甜。","你拿起一片，薄薄脆脆的，带着一丝自然的焦糖味，让人想一把一把地吃。","旅行者咔嚓咔嚓地嚼着脆片，心情明显好转，还把掉落的碎屑喂给了一只路过的雪雀。","food",{"hunger":6}],
                 ["姜糖块","用老姜汁和少量糖熬制成的硬糖，含在嘴里能驱散寒意。","你含了一块，辛辣的姜味冲上脑门，紧接着身体就暖烘烘的。","旅行者剥开一块姜糖扔进嘴里，被辣得嘶嘶吐气，但原本发青的嘴唇很快恢复了血色。","food",{"temp":3}],
                 
             ],
             "稀有": [
                 ["烤全鱼","用雪原温泉烘烤过的大鱼，外皮焦脆、肉里还带着温泉的硫磺香。","你闻了闻，那股焦香混着硫磺味，居然让人很想咬一口。","旅行者抱着鱼啃，连鱼骨都嚼得嘎嘣响，吃完打了个响亮的饱嗝。","food",{"hunger":20}],
                 ["蜜渍浆果罐","用野生蜂蜜腌渍的雪原浆果，一小勺就能顶半天。","你拧开罐子，甜香扑鼻，忍不住用小指头蘸了一点。","旅行者把浆果罐揣在怀里，每走一段就摸出来舀一勺，像在奖励自己。","food",{"hunger":12}],
-                ["治疗药膏", "由冻原草药制成的药膏，能快速治愈冻伤。", "你拧开盖子，一股冰薄荷味冲进鼻子，涂在手上凉丝丝的。", "旅行者把药膏仔细涂抹在冻伤的手背上，很快红肿就消退了，他长舒一口气。", "medical", {"health":0}],
+                ["治疗药膏", "由冻原草药制成的药膏，能快速治愈冻伤。", "你拧开盖子，一股冰薄荷味冲进鼻子，涂在手上凉丝丝的。", "旅行者把药膏仔细涂抹在冻伤的手背上，很快红肿就消退了，他长舒一口气。", "medical", {"health":2}],
                 ["火绒盒", "一个小小的防水火绒盒，在潮湿环境也能轻松生火。", "你打开盒子，里面蓬松的火绒还带着草木香，你试了一下，火星一碰就着。", "旅行者蹲在背风处，用火绒盒轻松升起一堆篝火，搓着手烤了起来。", "warm", {"temp":3}],
                 ["暖石", "一块被篝火烤热的石头，用布包好可暖手数小时。", "你隔着布握住石头，热量慢慢透过布料传过来，手心一下就暖了。", "旅行者把暖石揣进怀里，原本缩着的肩膀慢慢放松了下来。", "warm", {"temp":5}],
-                ["绷带", "一卷干净的亚麻绷带，用以处理小伤口。", "你拉开绷带，手感柔软，还透着一股淡淡的草药味。", "旅行者熟练地给手臂上的伤口缠好绷带，活动了一下，满意地点点头。", "medical", {"health":0}],
-                ["草药嚼片", "将苦艾草和薄荷压成的薄片，嚼一嚼能提神醒脑，缓解头痛。", "你取了一片放进嘴里，苦涩中带着清凉，太阳穴的抽痛感减轻了不少。", "旅行者慢慢嚼着草药片，紧皱的眉头渐渐舒展开。", "medical", {"health":0}],
+                ["绷带", "一卷干净的亚麻绷带，用以处理小伤口。", "你拉开绷带，手感柔软，还透着一股淡淡的草药味。", "旅行者熟练地给手臂上的伤口缠好绷带，活动了一下，满意地点点头。", "medical", {"health":2}],
+                ["草药嚼片", "将苦艾草和薄荷压成的薄片，嚼一嚼能提神醒脑，缓解头痛。", "你取了一片放进嘴里，苦涩中带着清凉，太阳穴的抽痛感减轻了不少。", "旅行者慢慢嚼着草药片，紧皱的眉头渐渐舒展开。", "medical", {"health":2}],
                 ["护耳套","用雪兔毛缝制的耳罩，皮毛蓬松柔软，能紧紧裹住双耳抵御冻伤。","你戴上去试了试，耳朵立刻像埋进了暖和的棉絮里，风声都变得遥远模糊。","旅行者把护耳套扣好，原本冻得通红的耳朵逐渐恢复了知觉，他感激地拍了拍头顶。","warm",{"temp":3}],
                 ["自热贴","撕开包装后与空气接触就能持续发热的小布贴，可贴在衣服内侧。","你撕开一张贴在胸口，不一会儿就有暖意透进来，像揣了个小暖炉。","旅行者把自热贴贴在背心内侧，那点持续的温热让他不再打哆嗦。","warm",{"temp":5}],
-                ["指南针", "一个即使在极地磁场下也能稳定指向的古老指南针。", "你平举指南针，指针轻轻晃了晃就稳住了，你转了个圈，指针纹丝不动。", "旅行者掏出指南针对照了一下方向，收起地图，大步朝北走去。", "support", {"mood":0}],
+                ["指南针", "一个即使在极地磁场下也能稳定指向的古老指南针。", "你平举指南针，指针轻轻晃了晃就稳住了，你转了个圈，指针纹丝不动。", "旅行者掏出指南针对照了一下方向，收起地图，大步朝北走去。", "support", {"mood":3}],
                 ["保温睡袋", "用雪鸮绒填充的睡袋，能在-40°C环境中维持体温。", "你拉开拉链把手伸进去，里面暖烘烘的，像被一堆小猫围着。", "旅行者钻进睡袋，只露出一个脑袋，很快就传来均匀的呼吸声。", "warm", {"temp":10}],
                 
 
-                ["捕兽夹","折叠式轻便捕兽夹，放置在雪地中能捉到小型猎物。耐久：5","你试了试开合，夹齿很锋利，放在营地附近应该能有收获。","旅行者在一块岩石后布下捕兽夹，第二天清晨收夹时上面果然多了一只肥硕的雪兔。","food",{"durability":5, "onUse":{"hunger":10, "mood":0}}],
+                ["捕兽夹","折叠式轻便捕兽夹，放置在雪地中能捉到小型猎物。耐久：5","你试了试开合，夹齿很锋利，放在营地附近应该能有收获。","旅行者在一块岩石后布下捕兽夹，第二天清晨收夹时上面果然多了一只肥硕的雪兔。","food",{"durability":5, "onUse":{"hunger":10, "mood":3}}],
 
-                ["保温水壶","内壁镀了一层极地蜥蜴鳞粉的水壶，能将雪水自然保温数小时。耐久：8","你倒进雪水摇了摇，几分钟后倒出来的水是微温的，这设计太实用了。","旅行者拧开壶盖喝了一口温水，热气从喉咙暖到胃里，他舒服地哈了一口气。","warm",{"durability":8, "onUse":{"temp":3, "mood":0}}],
+                ["保温水壶","内壁镀了一层极地蜥蜴鳞粉的水壶，能将雪水自然保温数小时。耐久：8","你倒进雪水摇了摇，几分钟后倒出来的水是微温的，这设计太实用了。","旅行者拧开壶盖喝了一口温水，热气从喉咙暖到胃里，他舒服地哈了一口气。","warm",{"durability":8, "onUse":{"temp":3, "mood":3}}],
 
                 
             ],
             "传说": [
-                ["极地罗盘", "不仅能指方向，还会在靠近远古遗迹时微微发光的罗盘。", "你翻开罗盘盖子，边缘的符文微微发亮，你赶紧合上，心跳有点快。", "旅行者发现罗盘突然亮起蓝光，他深吸一口气，朝着光芒指引的方向快步走去。", "support", {"mood":0}],
-                ["生命之水", "一小瓶传说能起死回生的冰泉之水。", "你举起小瓶对着光，液体里流动着细小的金点，你轻轻晃了晃，光点聚成漩涡。", "旅行者小心翼翼地喝下一小口生命之水，苍白的脸立刻红润起来，他惊讶地看着瓶子，又小心地盖好。", "medical", {"health":0}],
-                ["冰钓竿","看似普通的钓竿，鱼线却织入了冰蚕丝，能在冰层下钓上活鱼。耐久：10","你甩了甩鱼竿，竿身柔韧得让你意外，看来能派上不少用场。","旅行者在冰面上凿了个洞，把钓竿伸进去，没过多久鱼线猛地一沉，一条银闪闪的鱼破水而出！","food",{"durability":10, "onUse":{"hunger":12, "mood":0}}],
-                ["雪地帐篷","用特殊防水布料制成的帐篷，能抵御暴风雪的侵袭。耐久：5","你试着搭起帐篷，结构稳固，布料厚实，感觉在里面过夜应该没问题。","旅行者在暴风雪来临前迅速搭好帐篷，躲在里面听着外面的风呼啸，身体慢慢恢复了温暖。","warm",{"durability":5, "onUse":{"temp":4, "health":0}}],
+                ["极地罗盘", "不仅能指方向，还会在靠近远古遗迹时微微发光的罗盘。", "你翻开罗盘盖子，边缘的符文微微发亮，你赶紧合上，心跳有点快。", "旅行者发现罗盘突然亮起蓝光，他深吸一口气，朝着光芒指引的方向快步走去。", "support", {"mood":3}],
+                ["生命之水", "一小瓶传说能起死回生的冰泉之水。", "你举起小瓶对着光，液体里流动着细小的金点，你轻轻晃了晃，光点聚成漩涡。", "旅行者小心翼翼地喝下一小口生命之水，苍白的脸立刻红润起来，他惊讶地看着瓶子，又小心地盖好。", "medical", {"health":2}],
+                ["冰钓竿","看似普通的钓竿，鱼线却织入了冰蚕丝，能在冰层下钓上活鱼。耐久：10","你甩了甩鱼竿，竿身柔韧得让你意外，看来能派上不少用场。","旅行者在冰面上凿了个洞，把钓竿伸进去，没过多久鱼线猛地一沉，一条银闪闪的鱼破水而出！","food",{"durability":10, "onUse":{"hunger":12, "mood":3}}],
+                ["雪地帐篷","用特殊防水布料制成的帐篷，能抵御暴风雪的侵袭。耐久：5","你试着搭起帐篷，结构稳固，布料厚实，感觉在里面过夜应该没问题。","旅行者在暴风雪来临前迅速搭好帐篷，躲在里面听着外面的风呼啸，身体慢慢恢复了温暖。","warm",{"durability":5, "onUse":{"temp":4, "health":2}}],
             ],
         };
         
@@ -1118,12 +1126,12 @@
             ["干苔藓", "从岩石上刮下来的灰绿色苔藓，晒干后像一团乱麻，烧起来只有微弱的青烟。", "你捏了一小撮放进嘴里，一股土腥味直冲天灵盖，嚼了半天才咽下去，肚子里那团火勉强没有熄灭。", "旅行者把苔藓揉成小球塞进嘴里，表情扭曲地咽了下去，然后赶紧灌了一大口冰水。", "food", {"hunger": 2}],
             ["冻草根", "从冻土里硬拔出来的草根，硬得像铁丝，得用体温捂软了才能咬得动。", "你捂了半天才把草根焐热，咬下去嘎嘣脆，带着一丝微甜的汁水，这是这几天最像样的一顿了。", "旅行者像兔子一样喀嚓喀嚓地嚼着草根，吃完后还仔细舔了舔手指上沾的泥。", "food", {"hunger": 4}],
             ["破麻布片", "不知从哪件废弃衣服上扯下的麻布，裹在身上能挡一点风，但到处是破洞。", "你把布片缠在手臂上，风从破洞里钻进来凉飕飕的，但好歹比光着胳膊强一丁点。", "旅行者用麻布裹住了冻红的双手，两只手像戴了一双乞丐手套，不过确实暖和了一丝丝。", "warm", {"temp": 2}],
-            ["烂皮绳", "一截断掉的驯鹿皮绳，已经磨得起了毛边，勉强可以捆扎东西或当临时止血带。", "你试着扯了扯，还没怎么用力就吱吱作响，但用它扎紧伤口应该能撑一阵子。", "旅行者用牙和右手配合，把皮绳死死扎在上臂，伤口的血总算是止住了。", "medical", {"health":0}],
+            ["烂皮绳", "一截断掉的驯鹿皮绳，已经磨得起了毛边，勉强可以捆扎东西或当临时止血带。", "你试着扯了扯，还没怎么用力就吱吱作响，但用它扎紧伤口应该能撑一阵子。", "旅行者用牙和右手配合，把皮绳死死扎在上臂，伤口的血总算是止住了。", "medical", {"health":2}],
             ["雪浸火柴", "一盒在雪里泡过的火柴，大部分已经划不着了，但仔细拨拉总有那么一两根还能用。", "你小心翼翼地拨开火柴头，试了五六根之后终于擦出一朵火苗，赶紧用手护着，生怕被风吹灭。", "旅行者跪在雪地里划火柴，连续失败后终于燃起一朵微弱的火焰，他赶紧用身体挡住风。", "warm", {"temp": 3}],
             ["干羽梗", "不知名大鸟脱落的羽毛梗，中间是空心的，可以吸一点融化的雪水，权当吸管。", "你对着光看了看羽梗，管子里还残留着一丁点冻住的露水，你用力吸了一口，冰得舌头疼。", "旅行者把羽梗插进雪里，等化出几滴水就连忙凑上去吸，像一只啄食的雪鹀。", "food", {"hunger": 1}],
-            ["碎骨针", "不知什么动物的碎骨片，边缘磨得还算锋利，可以当简易的针或鱼钩。", "你小心地拿起碎骨片，边缘还算锋利，用来挑水泡或缝补衣服应该够用。", "旅行者找了根细藤系在骨针上，做成一个歪歪扭扭的鱼钩，虽然成功率不高但总比没有强。", "support", {"mood":0}],
-            ["灰烬盐", "从篝火灰烬里筛出的粗盐，混着草木灰，味道又苦又涩，但能补充一点电解质。", "你用手指沾了一小撮，舔了一口，苦得皱起眉头，但身体确实需要这点盐分。", "旅行者用雪水把灰烬盐化开，捏着鼻子灌了下去，味道难以形容，但抽筋的小腿总算好了一些。", "food", { "mood":0}],
-            ["旧皮绑腿", "一条被遗弃的旧皮绑腿，上面的扣子已经生锈，但还能紧紧裹住小腿防止冻伤。", "你用力拉紧绑腿，皮料发出一阵吱嘎声，裹上后小腿终于不再那么僵硬了。", "旅行者蹲下来仔细绑好皮绑腿，站起来蹬了蹬腿，感觉像是捡回了一双新脚。", "warm", {"temp": 2, "health":0}]
+            ["碎骨针", "不知什么动物的碎骨片，边缘磨得还算锋利，可以当简易的针或鱼钩。", "你小心地拿起碎骨片，边缘还算锋利，用来挑水泡或缝补衣服应该够用。", "旅行者找了根细藤系在骨针上，做成一个歪歪扭扭的鱼钩，虽然成功率不高但总比没有强。", "support", {"mood":3}],
+            ["灰烬盐", "从篝火灰烬里筛出的粗盐，混着草木灰，味道又苦又涩，但能补充一点电解质。", "你用手指沾了一小撮，舔了一口，苦得皱起眉头，但身体确实需要这点盐分。", "旅行者用雪水把灰烬盐化开，捏着鼻子灌了下去，味道难以形容，但抽筋的小腿总算好了一些。", "food", { "mood":3}],
+            ["旧皮绑腿", "一条被遗弃的旧皮绑腿，上面的扣子已经生锈，但还能紧紧裹住小腿防止冻伤。", "你用力拉紧绑腿，皮料发出一阵吱嘎声，裹上后小腿终于不再那么僵硬了。", "旅行者蹲下来仔细绑好皮绑腿，站起来蹬了蹬腿，感觉像是捡回了一双新脚。", "warm", {"temp": 2, "health":2}]
         ];
         const THANKS_POOL = {
             food: [
@@ -1179,16 +1187,16 @@
         // 天气衰减速率调整（乘数，1为正常，>1衰减更快，<1衰减更慢）
         // 每条 scene 是沉浸式场景描述，用于冒险面板与副标题联动
         const WEATHER_RATES = {
-            "暴风雪": { temp: 1.4, hunger: 1.2, scene: "狂风裹着雪粒抽打着脸颊，每一步都像踩进冰窟窿。天地之间只剩下呼啸声，你弓着腰、眯着眼，在白色的混沌中艰难前行。" },
-            "晴朗":   { temp: 0.7, hunger: 0.9, scene: "阳光洒在无垠的雪原上，每一片冰晶都在闪闪发光。远处的地平线清晰得像刀切的一样，你眯起眼睛望向远方，心里莫名地踏实。" },
-            "极夜":   { temp: 1.2, hunger: 1.0, scene: "黑暗笼罩了一切，只有头顶的星光微弱地勾勒出雪地的轮廓。你不知道现在是白天还是深夜，时间仿佛在这里失去了意义。" },
-            "雾凇":   { temp: 0.9, hunger: 1.0, scene: "树枝和枯草都裹上了一层晶莹的冰壳，整个世界安静得像一幅画。你忍不住放轻了脚步——这么美的景色，不该被打扰。" },
-            "冰雹":   { temp: 1.3, hunger: 1.1, scene: "指头大的冰雹噼里啪啦砸下来，你只能把背包举过头顶一路小跑。一颗砸在肩膀上，疼得你龇牙咧嘴。" },
-            "小雪":   { temp: 0.9, hunger: 1.0, scene: "细密的雪花缓缓飘落，像天空在撒白糖。世界变得柔软而安静，连呼吸都慢了下来。" },
-            "极光":   { temp: 0.9, hunger: 1.0, scene: "绿色的光幕在头顶缓缓舞动，像天神打翻了调色盘。你仰头看了很久，几乎忘记了寒冷——这一刻，雪原值得了。" },
-            "冻雨":   { temp: 1.3, hunger: 1.1, scene: "雨滴落在衣服上立刻结冰，你感觉自己正在慢慢地被一层冰壳包裹。每走一步，冰碴子都在嘎吱作响。冷到骨头里了。" },
-            "白化天": { temp: 1.0, hunger: 1.0, scene: "四周全是白茫茫的一片，天和地连在了一起没有界线。你分不清哪里是雪、哪里是天空，只能凭着感觉深一脚浅一脚地往前走。" },
-            "钻石尘": { temp: 0.8, hunger: 1.0, scene: "细小的冰晶悬浮在空气中，像无数颗钻石在阳光下闪烁。你伸出手接住一颗，它在掌心瞬间化成了水——凉丝丝的。" }
+            "暴风雪": { temp: 1.4, mood: 1, health: 1, hunger: 1.2, scene: "狂风裹着雪粒抽打着脸颊，每一步都像踩进冰窟窿。天地之间只剩下呼啸声，你弓着腰、眯着眼，在白色的混沌中艰难前行。" },
+            "晴朗":   { temp: 0.7, mood: 1, health: 1, hunger: 0.9, scene: "阳光洒在无垠的雪原上，每一片冰晶都在闪闪发光。远处的地平线清晰得像刀切的一样，你眯起眼睛望向远方，心里莫名地踏实。" },
+            "极夜":   { temp: 1.2, mood: 1, health: 1, hunger: 1.0, scene: "黑暗笼罩了一切，只有头顶的星光微弱地勾勒出雪地的轮廓。你不知道现在是白天还是深夜，时间仿佛在这里失去了意义。" },
+            "雾凇":   { temp: 0.9, mood: 1, health: 1, hunger: 1.0, scene: "树枝和枯草都裹上了一层晶莹的冰壳，整个世界安静得像一幅画。你忍不住放轻了脚步——这么美的景色，不该被打扰。" },
+            "冰雹":   { temp: 1.3, mood: 1, health: 1, hunger: 1.1, scene: "指头大的冰雹噼里啪啦砸下来，你只能把背包举过头顶一路小跑。一颗砸在肩膀上，疼得你龇牙咧嘴。" },
+            "小雪":   { temp: 0.9, mood: 1, health: 1, hunger: 1.0, scene: "细密的雪花缓缓飘落，像天空在撒白糖。世界变得柔软而安静，连呼吸都慢了下来。" },
+            "极光":   { temp: 0.9, mood: 1, health: 1, hunger: 1.0, scene: "绿色的光幕在头顶缓缓舞动，像天神打翻了调色盘。你仰头看了很久，几乎忘记了寒冷——这一刻，雪原值得了。" },
+            "冻雨":   { temp: 1.3, mood: 1, health: 1, hunger: 1.1, scene: "雨滴落在衣服上立刻结冰，你感觉自己正在慢慢地被一层冰壳包裹。每走一步，冰碴子都在嘎吱作响。冷到骨头里了。" },
+            "白化天": { temp: 1.0, mood: 1, health: 1, hunger: 1.0, scene: "四周全是白茫茫的一片，天和地连在了一起没有界线。你分不清哪里是雪、哪里是天空，只能凭着感觉深一脚浅一脚地往前走。" },
+            "钻石尘": { temp: 0.8, mood: 1, health: 1, hunger: 1.0, scene: "细小的冰晶悬浮在空气中，像无数颗钻石在阳光下闪烁。你伸出手接住一颗，它在掌心瞬间化成了水——凉丝丝的。" }
         };
 
         const WEATHERS = ["暴风雪","晴朗","极夜","雾凇","冰雹","小雪","极光","冻雨","白化天","钻石尘"];
@@ -1272,7 +1280,7 @@
             { text: "旅行者蹲下来仔细观察雪地上几种不同动物的足迹交错在一起，分辨了半天也没看出个所以然，但觉得颇有趣味。", effects: {} },
             { text: "风吹过冰原时卷起一层薄薄的雪粒，在阳光下像一层流动的白纱，旅行者停下脚步看了好一会儿。", effects: {} },
             { text: "旅行者发现一块形状奇特的浮冰，边缘被风雕刻得像一枚巨大的六角雪花，他绕着走了两圈，啧啧称奇。", effects: {} },
-            { text: "一只雪兔在不远处蹦跳着穿过雪地，留下两行细细的脚印，旅行者看着它消失在小丘后面，脚步都轻快了一瞬。", effects: {} },
+            { text: "一只雪兔在不远处蹦跳着穿过雪地，留下两行细细的脚印，旅行者看着它消失在小丘后面，心情莫名放松了一瞬。", effects: {} },
             { text: "旅行者在一处背风的岩壁上发现了几幅前人用石头刻下的简单图画，画的好像是驯鹿和太阳，虽然粗糙却让人感到亲切。", effects: {} },
             { text: "天上飘下几片零星的雪花，其中一片正好落在旅行者的手套上，形状完整，六个瓣都清清楚楚。", effects: {} },
             { text: "旅行者停下来紧了紧背包带，掏出水壶喝了口冰得牙疼的雪水，然后继续朝前走。", effects: {} },
@@ -1295,6 +1303,14 @@
                 { text: "旅行者饿得眼前阵阵发黑，腿一软就跪在了雪里，脑子里反复浮现的只有一碗冒着热气的清粥。", effects: { hunger: -1 } },
                 { text: "前方好像凭空出现了一桌饭菜，旅行者手脚并用地爬过去，伸手一抓却只摸到一把冰冷的雪。", effects: { hunger: -1 } },
                 { text: "旅行者用最后一丝力气把背包倒空，里面只滚出几块冰碴、半截断掉的鞋带和一张舔干净的包装纸。", effects: { health: -1 } },
+            ],
+            mood: [
+                { text: "旅行者坐在雪地里久久不愿起身，心里那个声音反复在说：站起来又能怎样，前面还不是一样只有雪。", effects: { hunger: -1 } },
+                { text: "旅行者把脸埋进冻得硬邦邦的手套里，开始逐条否定自己之前做过的每一个决定，肩膀微微发抖。", effects: { temp: -1 } },
+            ],
+            health: [
+                { text: "腰侧的旧伤口又开始往外渗血，旅行者用手死死按住，但指缝间仍有温热的液体不断往外渗。", effects: { temp: -1 } },
+                { text: "一阵强烈的眩晕袭来，旅行者单膝跪地用登山杖撑住身体，闭上眼大口喘气，太阳穴在突突地跳。", effects: { temp: -1 } },
             ],
             temp: [
                 { text: "旅行者的睫毛上结满了白霜，每次眨眼都能感到冰碴互相粘连又被扯开，关节像灌了冻住的糖浆一样僵硬。", effects: { temp: -2 } },
@@ -1367,10 +1383,10 @@
             festivalDrops: {}, lastFestivalToast: null
         });
         let travelerState = loadJSON(LS_KEYS.traveler, {
-            temperature: -10, hunger: 70,
+            temperature: -10, health: 80, hunger: 70, mood: 60,
             backpack: [], log: [], lastUpdate: Date.now() / 1000,
             tentLevel: 0, lastStreak: 0, tentCheckedDate: '',
-            weatherRate: { appliedAt: 0, temp: 1, hunger: 1, currentWeather: '' }
+            weatherRate: { appliedAt: 0, temp: 1, mood: 1, health: 1, hunger: 1, currentWeather: '' }
         });
         // 旧存档里可能缺少 lastStreak 字段；这里先标记"待迁移"，
         // 避免把 0 写进存档后导致下面按连续天数补帐篷的逻辑永远不生效。
@@ -1408,7 +1424,9 @@
 
         let lastSavedTraveler = {
             temperature: travelerState.temperature || -10,
+            health: travelerState.health || 80,
             hunger: travelerState.hunger || 70,
+            mood: travelerState.mood || 60,
             tentLevel: travelerState.tentLevel || 0
         };
         let dreamTriggered = false;      // 防止重复触发
@@ -1447,6 +1465,8 @@
             document.getElementById('dreamDarkOverlay').classList.add('active');
             overlay.classList.add('fading');
             // 恢复旅行者状态
+            travelerState.health = clamp(numOr(travelerState.health, 80) + 25, 0, 100);
+            travelerState.mood = clamp(numOr(travelerState.mood, 60) + 10, 0, 100);
             pushTravelerLog(`${nowTimeStr()} 🌬️ 旅行者从濒死边缘醒来，暴风雪仍在咆哮。`);
             // 解锁梦境回响主题
             unlockTheme('dreamecho');
@@ -1712,23 +1732,23 @@
 
         // 彩蛋限定物品：格式与普通物品一致 [名称, 描述, 查看文本, 使用文本, 分类, 效果]
         const FESTIVAL_ITEMS = {
-            '新年钟声': ['一块凝着新岁钟声的透明冰铃，摇响时会响起只有你能听见的第一声钟。', '你摇了摇冰铃，钟声像水波一样荡开，雪原上所有的冰晶都轻轻颤了一下。', '旅行者把冰铃挂在帐顶，每当风雪太大，他就摇一下，听那声“新年”。', 'food', { hunger: 8 }],
+            '新年钟声': ['一块凝着新岁钟声的透明冰铃，摇响时会响起只有你能听见的第一声钟。', '你摇了摇冰铃，钟声像水波一样荡开，雪原上所有的冰晶都轻轻颤了一下。', '旅行者把冰铃挂在帐顶，每当风雪太大，他就摇一下，听那声“新年”。', 'support', { mood: 10, health: 5 }],
             '年夜饭团圆贴': ['一张红纸剪成的团圆贴，贴在任何地方，周围都会飘起饺子的香气。', '你把团圆贴按在墙上，屋里立刻多了一股热腾腾的饭菜味，你笑了。', '旅行者把团圆贴贴在冰屋里，那一晚，他梦见了很多人围坐在一张桌子旁。', 'food', { hunger: 25, temp: 5 }],
-            '冰灯灯谜': ['一盏冰雕的灯笼，里面冻着一道谜语，据说猜出来的人会得到雪原的祝福。', '你凑近冰灯，看见里面冻着一行字：「白得像雪，软得像云，是什么？」你想了很久。', '旅行者盯着冰灯想了半个晚上，忽然笑出声来：“是帐篷啊。”冰灯随即化成一圈暖光。', 'food', { hunger: 5 }],
+            '冰灯灯谜': ['一盏冰雕的灯笼，里面冻着一道谜语，据说猜出来的人会得到雪原的祝福。', '你凑近冰灯，看见里面冻着一行字：「白得像雪，软得像云，是什么？」你想了很久。', '旅行者盯着冰灯想了半个晚上，忽然笑出声来：“是帐篷啊。”冰灯随即化成一圈暖光。', 'support', { mood: 12, health: 3 }],
             '青团': ['用苔原嫩艾草揉进糯米里的青团，咬下去是春天和清明的味道。', '你咬了一口，艾草的清苦先上来，接着是豆沙的甜，像一场下了很久的雨终于停了。', '旅行者坐在化开的雪地上吃青团，吃完把手指上沾的草屑仔细拍干净，像在告别什么。', 'food', { hunger: 16 }],
             '冰粽': ['用冰湖芦苇叶裹住的粽子，剥开时叶脉上还结着薄霜。', '你剥开一片叶子，粽子里竟冻着一颗小星星，还没等你看清它就化成了甜味。', '旅行者把粽子掰成两半，一半塞进嘴里，一半放在雪地上，说给远方的朋友留一口。', 'food', { hunger: 18 }],
-            '鹊桥星语': ['一小段由星光编成的桥索，握在手里会听见极远处传来的低语。', '你把桥索贴在耳边，听见一个声音说：「今年的雪下得很大吧。」你说：「嗯，但我还在走。」', '旅行者把桥索系在手腕上，每走一步都像有人牵着他，他走路的姿势都轻快了些。', 'food', { hunger: 10 }],
+            '鹊桥星语': ['一小段由星光编成的桥索，握在手里会听见极远处传来的低语。', '你把桥索贴在耳边，听见一个声音说：「今年的雪下得很大吧。」你说：「嗯，但我还在走。」', '旅行者把桥索系在手腕上，每走一步都像有人牵着他，他走路的姿势都轻快了些。', 'support', { mood: 18, health: 5 }],
             '月光月饼': ['一块用月光压模的月饼，切开时断面会流淌银色的光。', '你切开月饼，银色的光淌在雪地上，竟像一条小小的银河。', '旅行者就着月光吃掉月饼，抬头看了很久的月亮，忽然说：“他们在那边也看得见吧。”', 'food', { hunger: 20, temp: 3 }],
-            '远行者纪念章': ['一枚铜制的纪念章，正面刻着雪原，背面刻着“我来过，也还在走”。', '你翻到背面，摸了摸那行小字，忽然觉得这枚章比任何宝藏都沉。', '旅行者把纪念章别在胸前，走起路来挺直了背，像领了什么了不起的任务。', 'food', { hunger: 8 }],
+            '远行者纪念章': ['一枚铜制的纪念章，正面刻着雪原，背面刻着“我来过，也还在走”。', '你翻到背面，摸了摸那行小字，忽然觉得这枚章比任何宝藏都沉。', '旅行者把纪念章别在胸前，走起路来挺直了背，像领了什么了不起的任务。', 'support', { mood: 16, health: 4 }],
             '立夏蛋': ['用苔原草汁染成青色的彩蛋，握在手里会微微发烫。', '你握紧彩蛋，掌心传来一阵暖意，像有人拍了拍你的肩膀说“夏天来了”。', '旅行者把彩蛋在额头上滚了一圈，笑着说这是老家的规矩，然后小心地收进衣袋。', 'food', { hunger: 12 }],
-            '立春迎春花': ['雪缝里开出的第一朵嫩黄小花，摘下后依然保持着春天的温度。', '你把花别在耳后，风一吹，竟然带上了泥土和新叶的味道。', '旅行者把迎春花插在背包的绑带里，一路走一路低头看它，像怕它冷。', 'food', { hunger: 5 }],
+            '立春迎春花': ['雪缝里开出的第一朵嫩黄小花，摘下后依然保持着春天的温度。', '你把花别在耳后，风一吹，竟然带上了泥土和新叶的味道。', '旅行者把迎春花插在背包的绑带里，一路走一路低头看它，像怕它冷。', 'support', { mood: 12, health: 3 }],
             '夏至冰沙': ['雪原深处挖出的千年冰晶，拌着浆果就是一碗最奢侈的冰沙。', '你挖了一勺冰沙，凉意直冲脑门，整个世界都清楚了一瞬。', '旅行者坐在向阳的冰坡上吃冰沙，被冻得直跺脚，却笑得像个孩子。', 'food', { hunger: 10, temp: -2 }],
             '冬至饺子': ['一只在冰屋外冻了一夜的饺子，热气却始终不散。', '你咬开饺子，滚烫的汤汁差点烫到舌头，可那股暖意让人想哭。', '旅行者捧着饺子吃了很久，最后把汤也喝干净，说了句：“冬至了，吃了不冻耳朵。”', 'food', { hunger: 22, temp: 6 }],
             '大雪雪球': ['一个冻得结结实实的雪球，扔出去会炸开一整片会发光的雪。', '你把雪球抛向空中，它在半空炸开，散落的雪粒像星星一样亮了很久。', '旅行者团了个雪球丢向远处的冰壁，轰的一声，冰壁上开出一片会闪的花。', 'warm', { temp: 5 }],
             '小雪初雪罐': ['一只封存着今年第一场雪的玻璃罐，摇晃时会下起一场小小的雪。', '你晃了晃罐子，细雪落下，落在罐底的小木屋屋顶上，像一个微缩的世界。', '旅行者把初雪罐放在膝上摇着看，风雪再大，罐子里永远是安静的。', 'support', { temp: 3 }],
             '守岁灯芯': ['一小截用雪原油脂浸透的灯芯，点燃后能亮整整一夜，风也吹不灭。', '你点亮灯芯，那点光在风里稳稳地晃着，像有人替你守着这一夜。', '旅行者把灯芯插进冰灯里，围着它坐到天亮，说这是今年过得最暖的一夜。', 'warm', { temp: 12 }],
             // ---- 节气限定物品 ----
-            '立春迎春花': ['雪缝里开出的第一朵嫩黄小花，摘下后依然保持着春天的温度。', '你把花别在耳后，风一吹，竟然带上了泥土和新叶的味道。', '旅行者把迎春花插在背包的绑带里，一路走一路低头看它，像怕它冷。', 'food', { hunger: 5 }],
+            '立春迎春花': ['雪缝里开出的第一朵嫩黄小花，摘下后依然保持着春天的温度。', '你把花别在耳后，风一吹，竟然带上了泥土和新叶的味道。', '旅行者把迎春花插在背包的绑带里，一路走一路低头看它，像怕它冷。', 'support', { mood: 12, health: 3 }],
             '青团': ['用苔原嫩艾草揉进糯米里的青团，咬下去是春天和清明的味道。', '你咬了一口，艾草的清苦先上来，接着是豆沙的甜，像一场下了很久的雨终于停了。', '旅行者坐在化开的雪地上吃青团，吃完把手指上沾的草屑仔细拍干净，像在告别什么。', 'food', { hunger: 16 }],
             '立夏蛋': ['用苔原草汁染成青色的彩蛋，握在手里会微微发烫。', '你握紧彩蛋，掌心传来一阵暖意，像有人拍了拍你的肩膀说“夏天来了”。', '旅行者把彩蛋在额头上滚了一圈，笑着说这是老家的规矩，然后小心地收进衣袋。', 'food', { hunger: 12 }],
             '夏至冰沙': ['雪原深处挖出的千年冰晶，拌着浆果就是一碗最奢侈的冰沙。', '你挖了一勺冰沙，凉意直冲脑门，整个世界都清楚了一瞬。', '旅行者坐在向阳的冰坡上吃冰沙，被冻得直跺脚，却笑得像个孩子。', 'food', { hunger: 10, temp: -2 }],
@@ -2070,10 +2090,9 @@
 
             // travelerState 数值补全（导入损坏存档时避免 NaN 污染所有计算）
             travelerState.temperature = clamp(numOr(travelerState.temperature, -10), -30, 10);
+            travelerState.health = clamp(numOr(travelerState.health, 80), 0, 100);
             travelerState.hunger = clamp(numOr(travelerState.hunger, 70), 0, 100);
-            // 心情 / 健康已移除：清掉旧存档里的这两个字段
-            delete travelerState.health;
-            delete travelerState.mood;
+            travelerState.mood = clamp(numOr(travelerState.mood, 60), 0, 100);
             travelerState.tentLevel = clamp(Math.floor(numOr(travelerState.tentLevel, 0)), 0, TENT_LEVELS.length);
             if (!Number.isFinite(travelerState.lastUpdate) || travelerState.lastUpdate <= 0) travelerState.lastUpdate = Date.now() / 1000;
             // 旧版本把 [名称, 时间戳, 耐久] 存进背包，这里保持兼容：第 3 位即耐久
@@ -2216,15 +2235,22 @@
 
             // 天气衰减倍率
             const weatherName = adventureState.weather || '晴朗';
-            const wRate = WEATHER_RATES[weatherName] || { temp: 1, hunger: 1 };
+            const wRate = WEATHER_RATES[weatherName] || { temp: 1, mood: 1, health: 1, hunger: 1 };
             const wr = {
                 temp: wRate.temp ?? 1,
+                mood: wRate.mood ?? 1,
+                health: wRate.health ?? 1,
                 hunger: wRate.hunger ?? 1
             };
 
-            // 自然衰减（应用帐篷减免 + 天气倍率）——现在只保留温度和饱腹
+            // 自然衰减（应用帐篷减免 + 天气倍率）
             travelerState.temperature = Math.max(-30, travelerState.temperature - hours * 1 * (1 - tentReduction) * wr.temp);
+            travelerState.mood        = Math.max(0,   travelerState.mood        - hours * 2 * (1 - tentReduction * 0.5) * wr.mood);
             travelerState.hunger      = Math.max(0,   travelerState.hunger      - hours * 5 * (1 - tentReduction * 0.3) * wr.hunger);
+            travelerState.health      = Math.max(0,   travelerState.health      - hours * (tentReduction >= 0.8 ? 0.3 : tentReduction >= 0.4 ? 0.6 : 1.0) * wr.health);
+            if (travelerState.hunger < 10) {
+                travelerState.health = Math.max(0, travelerState.health - hours * 2);
+            }
 
             // 专注奖励（在线且今日专注 ≥120 分钟）
             const todayStats = calcStats(getToday());
@@ -2232,12 +2258,16 @@
             const isOnline = elapsed < 600; // 10分钟内视为在线
             if (todayFocus >= 120 && isOnline) {
                 travelerState.temperature = Math.min(10,  travelerState.temperature + hours * 0.6);
+                travelerState.mood        = Math.min(100, travelerState.mood        + hours * 1.6);
                 travelerState.hunger      = Math.min(100, travelerState.hunger      + hours * 3.2);
+                travelerState.health      = Math.min(100, travelerState.health      + hours * 0.8);
             }
 
             // 钳制数值
             travelerState.temperature = clamp(travelerState.temperature, -30, 10);
+            travelerState.health      = clamp(travelerState.health,      0, 100);
             travelerState.hunger      = clamp(travelerState.hunger,      0, 100);
+            travelerState.mood        = clamp(travelerState.mood,        0, 100);
 
             // 离线使用背包物品（仅在真正离线时；在线由定时器每分钟尝试一次，避免重复消耗）
             if (hours > 0.5) {
@@ -2250,23 +2280,29 @@
 
             // 脏标记
             const dTemp = Math.abs(travelerState.temperature - lastSavedTraveler.temperature);
+            const dHealth = Math.abs(travelerState.health - lastSavedTraveler.health);
             const dHunger = Math.abs(travelerState.hunger - lastSavedTraveler.hunger);
+            const dMood = Math.abs(travelerState.mood - lastSavedTraveler.mood);
             const dTent = Math.abs(travelerState.tentLevel - lastSavedTraveler.tentLevel);
-            if (dTemp >= 2 || dHunger >= 3 || dTent >= 1) {
+            if (dTemp >= 2 || dHealth >= 2 || dHunger >= 3 || dMood >= 3 || dTent >= 1) {
                 markDirty();
             }
             travelerState.lastUpdate = nowSec;
         }
 
         function applyEffect(effect) {
-            // 只保留温度和饱腹；心情 / 健康已移除
+            if (effect.health) travelerState.health = clamp(travelerState.health + effect.health, 0, 100);
             if (effect.hunger) travelerState.hunger = clamp(travelerState.hunger + effect.hunger, 0, 100);
+            if (effect.mood) travelerState.mood = clamp(travelerState.mood + effect.mood, 0, 100);
             if (effect.temp) travelerState.temperature = clamp(travelerState.temperature + effect.temp, -30, 10);
+            if (travelerState.hunger < 20) {
+                travelerState.health = clamp(travelerState.health - 1, 0, 100);
+            }
         }
         function formatEffects(effects) {
-            const emoji = { hunger: '🍞', temp: '🌡️' };
+            const emoji = { health: '❤️', hunger: '🍞', mood: '😊', temp: '🌡️' };
             const parts = [];
-            for (const key of ['hunger', 'temp']) {
+            for (const key of ['health', 'hunger', 'mood', 'temp']) {
                 const val = effects[key];
                 if (val) parts.push(`${emoji[key]}${val > 0 ? '+' + val : val}`);
             }
@@ -2279,7 +2315,9 @@
 
             const needs = [
                 { stat: 'hunger', threshold: 20, category: 'food', label: '🍞 饿了，' },
+                { stat: 'health', threshold: 30, category: 'medical', label: '❤️ 受伤了，' },
                 { stat: 'temperature', threshold: -15, category: 'warm', label: '🌡️ 太冷了，' },
+                { stat: 'mood', threshold: 20, category: 'support', label: '😊 情绪低落，' },
             ];
 
             for (const need of needs) {
@@ -2332,18 +2370,22 @@
             const nowSec = Date.now() / 1000;
             updateTravelerState(nowSec);
             // 解锁血月残象主题
-            if (travelerState.temperature <= -28 && !unlockedThemes.includes('bloodmoon')) {
+            if (travelerState.health <= 10 && !unlockedThemes.includes('bloodmoon')) {
                 unlockTheme('bloodmoon');
             }
 
             const isExtreme =
                 travelerState.hunger <= 8 ||
+                travelerState.mood <= 8 ||
+                travelerState.health <= 18 ||
                 travelerState.temperature <= -28;
 
             let eventObj;
             if (isExtreme) {
                 const candidates = [];
                 if (travelerState.hunger <= 8) candidates.push('hunger');
+                if (travelerState.mood <= 8) candidates.push('mood');
+                if (travelerState.health <= 18) candidates.push('health');
                 if (travelerState.temperature <= -28) candidates.push('temp');
                 const type = candidates[Math.floor(Math.random() * candidates.length)];
                 eventObj = EXTREME_EVENTS[type] ? randChoice(EXTREME_EVENTS[type]) : randChoice(EVENT_POOL);
@@ -2392,15 +2434,17 @@
         // 在线拾荒：从 SURVIVAL_SCRAPS 里挑一件，80% 当场用掉、20% 收进背包
         function scavengeOnline(nowSec = Date.now() / 1000) {
             if (!Array.isArray(SURVIVAL_SCRAPS) || !SURVIVAL_SCRAPS.length) return;
-            const isCrisis = travelerState.hunger < 30 || travelerState.temperature < -10;
+            const isCrisis = travelerState.hunger < 30 || travelerState.temperature < -10 || travelerState.health < 25;
             const chance = isCrisis ? 0.25 : 0.08;
             if (Math.random() >= chance) return;
             const needFood = travelerState.hunger < 30;
             const needWarm = travelerState.temperature < -15;
+            const needMedical = travelerState.health < 30;
             let candidates = SURVIVAL_SCRAPS.filter(item => {
                 if (needFood && item[4] === 'food') return true;
                 if (needWarm && item[4] === 'warm') return true;
-                return !needFood && !needWarm;
+                if (needMedical && item[4] === 'medical') return true;
+                return !needFood && !needWarm && !needMedical;
             });
             if (!candidates.length) candidates = SURVIVAL_SCRAPS;
             // 60% 优先食物，缓解食物危机
@@ -2493,6 +2537,7 @@
             const t = travelerState;
             const list = [];
             if (numOr(t.hunger, 100) < 20) list.push('hunger');
+            if (numOr(t.health, 100) < 25) list.push('health');
             if (numOr(t.temperature, 0) < -25) list.push('cold');
             return list;
         }
@@ -2501,18 +2546,19 @@
             const parts = [];
             if (danger.includes('hunger')) parts.push('他把手按在肚子上，蜷得更紧了一点——胃里空得发慌，连雪的凉味都让他更饿');
             if (danger.includes('cold')) parts.push('嘴唇冻得发紫，手指一直没恢复知觉，火堆离得再近也烤不透');
+            if (danger.includes('health')) parts.push('呼吸又浅又急，肩上的旧伤在冷天里一阵阵地抽');
             if (!parts.length) return '';
             return '旅行者缩在角落里，' + parts.join('；') + '。这样歇下去，是撑不住的。';
         }
 
         // 统一返回：ok 表示是否真的生效，msg 用于行内提示
         const CAMP_ACTIONS = {
-            fire: { label: '🔥 生火', cooldown: 0, effects: '🌡️+6', note: '🌡️≥0 时不再增加', fn: () => {
+            fire: { label: '🔥 生火', cooldown: 0, effects: '🌡️+6 😊+6', note: '🌡️≥0 或 😊≥50 时不再增加', fn: () => {
                 if (hasCampfire()) return { ok: false, msg: '火还亮着，暖意顺着岩壁慢慢散开，不用再添柴了。' };
                 travelerState.campFireAt = Date.now();
-                const fx = { temp: campGain('temp', 6) };
+                const fx = { temp: campGain('temp', 6), mood: campGain('mood', 6) };
                 const fxText = campFxText(fx);
-                const capped = campCappedNote({ temp: 6 });
+                const capped = campCappedNote({ temp: 6, mood: 6 });
                 pushTravelerLog(`${nowTimeStr()} 🔥 旅行者弯腰捡柴、拢了些干柴，火苗先是一抖，然后稳稳地立了起来。${fxText ? '（' + fxText + '）' : (capped ? '（' + capped + '）' : '')}`);
                 if (!fxText) {
                     if (campStatCapped('temp')) return { ok: true, msg: '🔥 火升起来了。旅行者已经很暖和了，他把手伸过去又收回来，就那样看着火苗发呆。' };
@@ -2520,21 +2566,25 @@
                 }
                 return { ok: true, msg: '🔥 火升起来了。旅行者把手伸过去，掌心一点点回暖。' };
             }},
-            water: { label: '☕ 喝点热水', cooldown: 60, effects: '🌡️+3（有保温水壶再 🍞+2）', note: '🌡️≥0 时不再增加', fn: () => {
+            water: { label: '☕ 喝点热水', cooldown: 60, effects: '🌡️+3 😊+4（有保温水壶再 🍞+2）', note: '🌡️≥0 或 😊≥50 时不再增加', fn: () => {
                 const hasKettle = travelerState.backpack.some(b => b[0] === '保温水壶');
-                const wasCapped = { temp: campStatCapped('temp') };
-                const fx = { temp: campGain('temp', 3) };
+                const wasCapped = { temp: campStatCapped('temp'), mood: campStatCapped('mood') };
+                const fx = { temp: campGain('temp', 3), mood: campGain('mood', 4) };
                 if (hasKettle) fx.hunger = campGain('hunger', 2);
                 const fxText = campFxText(fx);
-                const capped = campCappedNote({ temp: 3, hunger: 2 });
+                const capped = campCappedNote({ temp: 3, mood: 4, hunger: 2 });
                 pushTravelerLog(`${nowTimeStr()} ☕ 旅行者烧了点雪水，捧着搪瓷杯小口小口地喝。${fxText ? '（' + fxText + '）' : (capped ? '（' + capped + '）' : '')}`);
                 if (!fxText) {
+                    if (wasCapped.temp && wasCapped.mood) {
+                        return { ok: true, msg: '☕ 热水冒着白气。旅行者已经很暖和了，心情也松快，就只是捧着杯子慢慢喝完。' };
+                    }
                     if (wasCapped.temp) return { ok: true, msg: '☕ 他捧着杯子。身上早就暖和了，只是想让手有点事做。' };
+                    if (wasCapped.mood) return { ok: true, msg: '☕ 热水暖着手，旅行者心里已经挺安稳了，就慢慢喝完了。' };
                     return { ok: true, msg: '☕ 水是热的，旅行者捧着杯子，手已经不像刚才那么僵了。' };
                 }
                 return { ok: true, msg: '☕ 水汽腾起来，杯子很烫，旅行者两只手轮换着捧。' };
             }},
-            roast: { label: '🍖 烤点东西吃', cooldown: 120, effects: '消耗 1 份食物，🍞+6', note: '🍞≥85 时不再增加', fn: () => {
+            roast: { label: '🍖 烤点东西吃', cooldown: 120, effects: '消耗 1 份食物，🍞+6 😊+5', note: '🍞≥85 或 😊≥50 时不再增加', fn: () => {
                 if (!hasCampfire()) return { ok: false, msg: '还没有火。先把火升起来，才烤得熟东西。' };
                 const idx = travelerState.backpack.findIndex(b => isFoodItem(b[0]));
                 if (idx === -1) {
@@ -2553,14 +2603,14 @@
                 }
                 const name = travelerState.backpack[idx][0];
                 const isTrap = name === '捕兽夹';
-                const fx = { hunger: campGain('hunger', 6) };
-                if (!fx.hunger) {
+                const fx = { hunger: campGain('hunger', 6), mood: campGain('mood', 5) };
+                if (!fx.hunger && !fx.mood) {
                     return { ok: false, msg: `旅行者已经吃饱了，${name}他仔细收进背包，留着明天。` };
                 }
                 travelerState.backpack.splice(idx, 1);
                 applyEffect(getUseEffect(name));
                 const fxText = campFxText(fx);
-                const capped = campCappedNote({ hunger: 6 });
+                const capped = campCappedNote({ hunger: 6, mood: 5 });
                 if (isTrap) {
                     pushTravelerLog(`${nowTimeStr()} 🪤 旅行者去收捕兽夹，夹子上挂着一只肥硕的雪兔，就地烤了。${fxText ? '（' + fxText + '）' : ''}`);
                     return { ok: true, msg: '🪤 收夹有收获——一只雪兔。旅行者就地生火烤了，吃得满嘴油。' };
@@ -2569,14 +2619,23 @@
                 if (!fx.hunger) return { ok: true, msg: `🍖 ${name}烤好了。旅行者吃得慢，说肚子不太饿，留着点力气明天赶路。` };
                 return { ok: true, msg: `🍖 ${name}烤得冒油，旅行者一边吹一边吃，吃得很快。` };
             }},
-            rest: { label: '😴 歇一会儿', cooldown: 300, effects: '恢复一点精神（无属性）', note: '饿得厉害时睡不着', fn: () => {
+            rest: { label: '😴 歇一会儿', cooldown: 300, effects: '😊+8 ❤️+3', note: '😊≥50 或 ❤️≥50 时不再增加；饿得厉害时睡不着', fn: () => {
                 if (campDanger().includes('hunger')) {
                     return { ok: false, msg: '😣 旅行者饿得坐不住，靠着背包也静不下来，闭不上眼。先吃点东西吧。' };
                 }
-                pushTravelerLog(`${nowTimeStr()} 😴 旅行者靠着背包闭了会儿眼，醒来时发现雪又积厚了一层。`);
+                const fx = { mood: campGain('mood', 8), health: campGain('health', 3) };
+                const fxText = campFxText(fx);
+                const capped = campCappedNote({ mood: 8, health: 3 });
+                pushTravelerLog(`${nowTimeStr()} 😴 旅行者靠着背包闭了会儿眼，醒来时发现雪又积厚了一层。${fxText ? '（' + fxText + '）' : (capped ? '（' + capped + '）' : '')}`);
+                if (!fxText) {
+                    const cappedParts = [];
+                    if (campStatCapped('mood')) cappedParts.push('心情已经很好了');
+                    if (campStatCapped('health')) cappedParts.push('身上也不疼了');
+                    return { ok: true, msg: '😴 旅行者靠着背包打了个盹。' + (cappedParts.length ? cappedParts.join('，') + '，他只是安安静静地歇着。' : '') };
+                }
                 return { ok: true, msg: '😴 他睡着了，呼吸很轻，梦里也许没有雪。' };
             }},
-            sleep: { label: '🛏️ 睡一觉', cooldown: 1800, effects: '🌡️+2 🍞-6', note: '🍞<20 时睡不着；无火且极冷时也不行', fn: () => {
+            sleep: { label: '🛏️ 睡一觉', cooldown: 1800, effects: '😊+15 ❤️+8 🌡️+2 🍞-6', note: '🍞<20 或 ❤️<25 时睡不着；无火且极冷时也不行', fn: () => {
                 const hunger = numOr(travelerState.hunger, 0);
                 if (hunger < 10) {
                     return { ok: false, msg: '😣 旅行者饿得睡不着，翻来覆去，肚子里一阵阵地响。得先吃点东西。' };
@@ -2587,11 +2646,14 @@
                 if (!hasCampfire() && numOr(travelerState.temperature, 0) < -20) {
                     return { ok: false, msg: '🥶 帐里冷得像冰窖，这么睡下去会出事的。先生一堆火。' };
                 }
-                const fx = { temp: campGain('temp', 2) };
+                if (campDanger().includes('health')) {
+                    return { ok: false, msg: '❤️ 他伤得太重了，硬躺下也睡不安稳，先处理一下伤口吧。' };
+                }
+                const fx = { mood: campGain('mood', 15), health: campGain('health', 8), temp: campGain('temp', 2) };
                 // 睡觉会消耗体力，这是代价，不受阈值限制
                 travelerState.hunger = clamp(hunger - 6, 0, 100);
                 const fxText = campFxText(fx);
-                const capped = campCappedNote({ temp: 2 });
+                const capped = campCappedNote({ mood: 15, health: 8, temp: 2 });
                 pushTravelerLog(`${nowTimeStr()} 🛏️ 旅行者在帐篷里睡了一觉，醒来时风雪小了些。（${fxText ? fxText + ' ' : ''}🍞-6${capped ? '，' + capped : ''}）`);
                 if (!fxText) return { ok: true, msg: '🛏️ 他睡了一觉。醒来时精神不错，只是帐外的风还在。' };
                 return { ok: true, msg: '🛏️ 他睡得很沉。帐外的风一整夜都在说话。' };
@@ -2603,12 +2665,14 @@
         // 营地互动的"吃饱喝足"阈值：高于该值时不再通过互动获得数值（防刷）
         // 低于阈值才会获得该数值的加成（>= 阈值时不再增加）
         // 温度单独处理：只有当前温度低于"目标温度"时才升温，且不超过目标温度
-        const CAMP_CAP = { hunger: 85 };
+        const CAMP_CAP = { mood: 50, health: 50, hunger: 85 };
         const CAMP_TEMP_TARGET = -5;   // 营地最多把温度暖到 -5°C，再往上要靠物品/帐篷
         function campStatCapped(stat, value) {
             let raw;
             if (value === undefined || value === null) {
                 if (stat === 'temp') raw = travelerState.temperature;
+                else if (stat === 'mood') raw = travelerState.mood;
+                else if (stat === 'health') raw = travelerState.health;
                 else if (stat === 'hunger') raw = travelerState.hunger;
                 else raw = 0;
             } else {
@@ -2617,6 +2681,8 @@
             const num = parseFloat(raw);
             const val = Number.isFinite(num) ? num : 0;
             if (stat === 'temp') return val >= CAMP_TEMP_TARGET;   // 已达到目标温度（-5°C）就不再加热
+            if (stat === 'mood') return val >= CAMP_CAP.mood;
+            if (stat === 'health') return val >= CAMP_CAP.health;
             if (stat === 'hunger') return val >= CAMP_CAP.hunger;
             return false;
         }
@@ -3484,7 +3550,9 @@
         function syncSavedSnapshot() {
             lastSavedTraveler = {
                 temperature: travelerState.temperature,
+                health: travelerState.health,
                 hunger: travelerState.hunger,
+                mood: travelerState.mood,
                 tentLevel: travelerState.tentLevel
             };
         }
@@ -3530,9 +3598,13 @@
             const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
             const setWidth = (id, v) => { const el = document.getElementById(id); if (el) el.style.width = clamp(v, 0, 100) + '%'; };
             setText('tempVal', Math.round(t.temperature));
+            setText('healthVal', Math.round(t.health));
             setText('hungerVal', Math.round(t.hunger));
+            setText('moodVal', Math.round(t.mood));
             setWidth('tempBar', (t.temperature + 30) / 40 * 100);
+            setWidth('healthBar', t.health);
             setWidth('hungerBar', t.hunger);
+            setWidth('moodBar', t.mood);
             refreshHeaderSubtitle();
 
             // 天气场景描述（含帐篷联动效果提示）
@@ -3557,7 +3629,7 @@
                     const info = TENT_LEVELS[level - 1];
                     const pct = Math.round(info.reduction * 100);
                     tentTag.textContent = TENT_ICONS[level] + ' ' + TENT_DISPLAY_NAMES[level];
-                    tentTag.title = `🏕️ ${TENT_DISPLAY_NAMES[level]}\n「${TENT_LEVELS[level - 1].log}」\n\n🌡️ 温度衰减 -${pct}%\n🍞 饱腹衰减 -${Math.round(pct * 0.3)}%\n\n📅 连续打卡 ${TENT_LEVELS[level - 1].days} 天解锁`;
+                    tentTag.title = `🏕️ ${TENT_DISPLAY_NAMES[level]}\n「${TENT_LEVELS[level - 1].log}」\n\n🌡️ 温度衰减 -${pct}%\n😊 心情衰减 -${Math.round(pct * 0.5)}%\n🍞 饱腹衰减 -${Math.round(pct * 0.3)}%\n\n📅 连续打卡 ${TENT_LEVELS[level - 1].days} 天解锁`;
                 } else {
                     tentTag.style.display = 'inline-block';
                     tentTag.textContent = '🏕️ 无帐篷';
