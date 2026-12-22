@@ -465,6 +465,10 @@
         .mod-store { flex: 0 0 44px; text-align: right; font-size: 0.7rem; color: var(--gold); font-variant-numeric: tabular-nums; }
         .mod-btn { flex: 0 0 auto; font-size: 0.68rem; padding: 4px 9px; }
         .mod-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+        .power-breakdown { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 2px 0 2px 30px; font-size: 0.68rem; color: var(--text2); }
+        .power-breakdown b { color: var(--gold); font-weight: 700; }
+        .power-breakdown .total { margin-left: auto; color: var(--text3); }
+
         .mod-state { flex: 0 0 96px; text-align: right; font-size: 0.68rem; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .mod-state.wide { flex: 1 1 auto; text-align: left; padding-left: 4px; }
         .drive-hint { margin-top: 8px; font-size: 0.74rem; color: var(--text2); }
@@ -1519,6 +1523,8 @@ const TRIP_BATTERY = 4;               // 每次出发的启动耗电
 const O2_DRAIN_PER_HOUR = 2.2;
 const WATER_DRAIN_PER_HOUR = 1.8;
 const HEATER_DRAIN_PER_HOUR = 3.5;
+const LIFE_SUPPORT_BASE = 5;      // 生命支持（氧气 + 水循环）待机耗电：% / 小时
+const LIFE_SUPPORT_PER_HOUR = 2.4; // 待机时氧气/水的自然消耗（%/小时），由生命支持系统维持
 const O2_POWER_PER_HOUR = 12;      // 氧气发生器运行时的耗电（% / 小时）
 const WATER_POWER_PER_HOUR = 10;   // 水循环运行时的耗电（% / 小时）
 const TEMP_DROP_PER_HOUR = 1.5;
@@ -1586,9 +1592,17 @@ function roverTick(now) {
     if (dt <= 0) return r;
     const hours = dt / 3600;
 
-    // 氧气 / 水：随时间消耗
-    r.oxygen = clamp(r.oxygen - O2_DRAIN_PER_HOUR * hours, 0, 100);
-    r.water = clamp(r.water - WATER_DRAIN_PER_HOUR * hours, 0, 100);
+    // 生命支持系统（待机）：一直耗电，同时维持氧气和水——所以它们随时间消耗
+    // 电池见底时生命支持停摆，氧气/水消耗得更快
+    const lsAlive = r.battery > 0;
+    if (lsAlive) {
+        r.battery = clamp(r.battery - LIFE_SUPPORT_BASE * hours, 0, 100);
+        r.oxygen = clamp(r.oxygen - LIFE_SUPPORT_PER_HOUR * hours, 0, 100);
+        r.water = clamp(r.water - LIFE_SUPPORT_PER_HOUR * hours, 0, 100);
+    } else {
+        r.oxygen = clamp(r.oxygen - (LIFE_SUPPORT_PER_HOUR * 2) * hours, 0, 100);
+        r.water = clamp(r.water - (LIFE_SUPPORT_PER_HOUR * 2) * hours, 0, 100);
+    }
     // 温度：往环境温度回落
     r.heater = clamp(r.heater - TEMP_DROP_PER_HOUR * hours, TEMP_AMBIENT, TEMP_WARM);
 
@@ -1651,6 +1665,17 @@ function roverTick(now) {
 }
 
 function saveRover() { saveSettings(); }
+
+/* 电量去哪了：给面板显示明细 */
+function batteryBreakdown() {
+    const r = getRoverState();
+    return [
+        { name: '生命支持（待机）', perHour: LIFE_SUPPORT_BASE },
+        { name: '加热器', perHour: r.heaterOn ? HEATER_DRAIN_PER_HOUR : 0 },
+        { name: '氧气发生器', perHour: r.o2 && r.o2.running ? O2_POWER_PER_HOUR : 0 },
+        { name: '水循环', perHour: r.h2o && r.h2o.running ? WATER_POWER_PER_HOUR : 0 }
+    ];
+}
 
 /* 电池够不够、氧气够不够出发 */
 function canDrive() {
@@ -3284,6 +3309,14 @@ function moduleRow(key, r) {
     </div>`;
 }
 
+/* 电量去哪了：每小时消耗明细 */
+function batteryBreakdownHtml() {
+    const list = batteryBreakdown().filter(x => x.perHour > 0);
+    const total = list.reduce((s, x) => s + x.perHour, 0);
+    if (!total) return '';
+    return '<div class="power-breakdown">' + list.map(x => '<span>' + escHtml(x.name) + ' <b>-' + x.perHour + '%/h</b></span>').join('') + '<span class="total">合计 <b>-' + total + '%/h</b></span></div>';
+}
+
 function renderRoverPanel() {
     const r = roverTick();
     const rs = roverStatus();
@@ -3321,6 +3354,7 @@ function renderRoverPanel() {
         <div class="rover-note">${lastText}</div>
         <div class="rover-mods">
             ${moduleRow('battery', r)}
+            ${batteryBreakdownHtml()}
             ${moduleRow('solar', r)}
             ${moduleRow('oxygen', r)}
             ${moduleRow('water', r)}
@@ -3335,7 +3369,7 @@ function renderRoverPanel() {
         <div class="rover-meta">
             <div class="feed-item">
                 <div class="f-icon">🥔</div>
-                <div class="f-body">每天 1.2 kg 土豆是生存线，所以平均每天要专注 2 小时左右才够：断一天就危急，断两天就危机。设备自己会耗、也会随时间恢复，不需要拿土豆去换。</div>
+                <div class="f-body">每天 1.2 kg 土豆是生存线，所以平均每天要专注 2 小时左右才够：断一天就危急，断两天就危机。生命支持系统一直待机耗电（约 5%/小时），同时维持氧气和水；加热器、氧气发生器、水循环运行时另外耗电。</div>
             </div>
             <div class="feed-item">
                 <div class="f-icon">${escHtml(wf.icon)}</div>
@@ -3868,7 +3902,7 @@ window.MarsKaka = {
     get data() { return data; },
     get settings() { return settings; },
     get timer() { return timer; },
-    potatoForMinutes, addCheckin, removeCheckin, updateCheckinTask, composeScene, weatherFor, taskDay, storyDay, runSettlements, settleOnce, roverStatus, addHardTask, completeStep, skipHardTask, activeTasks, currentTask, currentStep, taskBlocksRoute, startTaskStep, TASK_KEY, TASK_REWARD_KG, mergeSharedRecords, pushToSnow, removeFromSnow, snowCheckins, recalcTotals, roverTick, toggleSolar, runDevice, toggleHeater, canDrive, consumeDrive, addBackpackItem, getRoverState, resetDailyWear, lastSettleKey, nextSettleAt, POTATO_DAILY_KG,
+    potatoForMinutes, addCheckin, removeCheckin, updateCheckinTask, composeScene, weatherFor, taskDay, storyDay, runSettlements, settleOnce, roverStatus, addHardTask, completeStep, skipHardTask, activeTasks, currentTask, currentStep, taskBlocksRoute, startTaskStep, TASK_KEY, TASK_REWARD_KG, mergeSharedRecords, pushToSnow, removeFromSnow, snowCheckins, recalcTotals, roverTick, toggleSolar, runDevice, toggleHeater, canDrive, consumeDrive, addBackpackItem, batteryBreakdown, getRoverState, resetDailyWear, lastSettleKey, nextSettleAt, POTATO_DAILY_KG,
     renderAll, switchTab, startTimer, finishTimer, setPreset, calcStats, interpolateSite, SCRIPT_ROUTE, getCrew, ROVER_MODULES,
     sceneProgress, refreshSceneIfReady, openNewScene, visitCamp, SCENE_SEGMENT_MIN, SCENE_MAX_SEGMENTS
 };
