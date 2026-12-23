@@ -59,8 +59,8 @@
             100% { transform: translateY(105vh) rotate(360deg) translateX(-15px); opacity: 0.15; }
         }
 
-        .app-container { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 12px 16px 40px; }
-        .header { text-align: center; padding: 18px 10px 8px; z-index: 2; }
+        .app-container { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 18px 28px 48px; }
+        .header { text-align: center; padding: 24px 10px 14px; z-index: 2; }
         .header h1 { font-size: 2rem; font-weight: 700; background: linear-gradient(135deg, #d0e8ff, #7eb8da); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 2px; }
         .header .subtitle { font-size: 0.85rem; color: var(--text2); }
 
@@ -75,8 +75,8 @@
         .btn-gold:hover { box-shadow: 0 4px 20px #e0b04066; }
         .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 
-        .main-layout { display: flex; align-items: flex-start; gap: 16px; z-index: 2; margin-top: 8px; }
-        .sidebar { width: 150px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; z-index: 2; }
+        .main-layout { display: flex; align-items: flex-start; gap: 24px; z-index: 2; margin-top: 14px; }
+        .sidebar { width: 172px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; z-index: 2; }
 
         .traveler-bar {
             display: flex;
@@ -107,10 +107,10 @@
         .fill-health { background: linear-gradient(90deg, #e05555, #5cb878); }
         .fill-mood { background: linear-gradient(90deg, #7eb8da, #d0a0e0); }
         
-        .tab-nav { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+        .tab-nav { display: flex; flex-direction: column; gap: 6px; width: 100%; }
         .tab-btn {
             justify-content: flex-start;
-            padding: 9px 12px;
+            padding: 11px 14px;
             width: 100%;
             text-align: left;
             font-size: 0.82rem;
@@ -138,18 +138,18 @@
         }
         .panel-area {
             flex: 1;
-            height: 560px;
+            height: 680px;
             overflow-y: auto;
             overflow-x: hidden;
-            padding-right: 4px;
+            padding: 10px 14px;
             background: var(--glass-bg);
             border: 1px solid var(--glass-border);
-            border-radius: var(--radius);
+            border-radius: 18px;
             box-shadow: var(--glass-shadow), var(--glass-highlight);
             min-width: 0;
         }
 
-        .panel { padding: 18px 20px; animation: fadeIn 0.35s ease; }
+        .panel { padding: 24px 28px; animation: fadeIn 0.35s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .panel h3 {
             font-size: 1.1rem;
@@ -191,7 +191,7 @@
         .checkin-list .task-dur { color: var(--accent); font-weight: 600; white-space: nowrap; }
         .checkin-list .task-time { color: var(--text2); font-size: 0.75rem; white-space: nowrap; }
 
-        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; padding-right: 4px; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; padding-right: 4px; }
         .card-item {
             background: var(--glass-bg);
             border: 1px solid var(--glass-border);
