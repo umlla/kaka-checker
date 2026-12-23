@@ -2718,12 +2718,12 @@
             return Math.round((travelerState[stat] - before) * 10) / 10;
         }
         // 组合提示文字，例如 "🌡️+3 😊+4"
+        const FX_EMOJI = { hunger: '🍞', temp: '🌡️', mood: '😊', health: '❤️' };
         function campFxText(fx) {
-            const emoji = { hunger: '🍞', temp: '🌡️' };
-            return Object.keys(fx).filter(k => fx[k] > 0).map(k => emoji[k] + '+' + fx[k]).join(' ');
+            return Object.keys(fx).filter(k => fx[k] > 0 && FX_EMOJI[k]).map(k => FX_EMOJI[k] + '+' + fx[k]).join(' ');
         }
         function campCappedNote(fx) {
-            const emoji = { hunger: '🍞', temp: '🌡️' };
+            const emoji = FX_EMOJI;
             const blocked = Object.keys(fx).filter(k => fx[k] > 0 && campStatCapped(k)).map(k => emoji[k]);
             return blocked.length ? blocked.join('') + ' 已经足够，休息就好' : '';
         }
