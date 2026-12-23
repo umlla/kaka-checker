@@ -294,6 +294,9 @@
         .summary-box .s-val { font-size: 1.05rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
         .summary-box .s-val.gold { color: var(--gold); }
 
+        .day-group { margin-top: 8px; }
+        .day-label { font-size: 0.76rem; color: var(--text2); font-weight: 700; margin: 6px 0 2px; }
+        .day-label .hint-text { font-weight: 400; font-size: 0.68rem; color: var(--text3); }
         .checkin-list { list-style: none; }
         .checkin-list li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255, 200, 160, 0.08); font-size: 0.84rem; }
         .checkin-list .task-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2301,6 +2304,12 @@ function calcStats() {
     const all = Object.values(checkins).flat().filter(e => e && typeof e === 'object');
     const today = getToday();
     const todayEntries = (checkins[today] || []).filter(Boolean);
+    // 全部记录（带日期），按时间倒序，供"全部记录"列表使用
+    const allEntries = [];
+    Object.keys(checkins).forEach(dd => {
+        (checkins[dd] || []).forEach(e => { if (e && typeof e === 'object') allEntries.push(Object.assign({}, e, { date: dd })); });
+    });
+    allEntries.sort((a, b) => numOr(b.timestamp, 0) - numOr(a.timestamp, 0));
     let totalMin = 0, maxDayFocusMin = 0, maxSessionMin = 0;
     const taskAgg = {};
     for (const e of all) {
@@ -2325,7 +2334,7 @@ function calcStats() {
     const inDevil = all.some(e => /尘卷风/.test(e.weatherName || ''));
     return {
         days, totalDays: days.length, streak, totalMin, maxDayFocusMin, maxSessionMin,
-        taskAgg, todayMin, todayKg, todayKm, todayEntries,
+        taskAgg, todayMin, todayKg, todayKm, todayEntries, allEntries,
         harvestDays: harvestDays.length,
         inStorm, inDevil,
         totalKg: data.totalKg, totalKm: data.totalKm,
@@ -2894,16 +2903,25 @@ function renderCheckinPanel() {
     const phaseText = timer.status === 'running' ? (timer.mode === 'stopwatch' ? '正计时中' : '专注中')
         : timer.status === 'paused' ? '已暂停'
         : (timer.mode === 'stopwatch' ? '待开始 · 正计时' : `待开始 · ${Math.round(timer.totalSeconds / 60)} 分钟`);
-    const rows = (st.todayEntries || []).slice().sort((a, b) => b.timestamp - a.timestamp).map(e => {
-        const dur = numOr(e.duration, 0);
-        const kg = numOr(e.kg, 0);
-        return `<li>
-            <span class="task-time">${nowTimeStr(e.timestamp * 1000)}</span>
-            <span class="task-name editable-task" data-ts="${e.timestamp}" title="点击改名">${escHtml(e.task)}</span>
-            <span class="task-dur">${dur} 分</span>
-            <span class="task-potato">${kg > 0 ? '🥔 ' + fmtKg(kg) + ' kg' : '🌱 未满 15 分'}</span>
-            <button class="btn-delete" data-ts="${e.timestamp}" title="删除这条记录">✕</button>
-        </li>`;
+    // 全部记录：按日期倒序分组显示（不再只看今天）
+    const allEntries = (st.allEntries || []).slice().sort((a, b) => numOr(b.timestamp, 0) - numOr(a.timestamp, 0));
+    const dayGroups = {};
+    allEntries.forEach(e => { const d = e.date || today; (dayGroups[d] = dayGroups[d] || []).push(e); });
+    const dayKeys = Object.keys(dayGroups).sort().reverse();
+    const rows = dayKeys.map(d => {
+        const list = dayGroups[d].map(e => {
+            const dur = numOr(e.duration, 0);
+            const kg = numOr(e.kg, 0);
+            return '<li>'
+                + '<span class="task-time">' + nowTimeStr(numOr(e.timestamp, 0) * 1000) + '</span>'
+                + '<span class="task-name editable-task" data-ts="' + e.timestamp + '" title="点击改名">' + escHtml(e.task || '专注') + '</span>'
+                + '<span class="task-dur">' + dur + ' 分</span>'
+                + '<span class="task-potato">' + (kg > 0 ? '🥔 ' + fmtKg(kg) + ' kg' : '🌱 未满 15 分') + '</span>'
+                + '<button class="btn-delete" data-ts="' + e.timestamp + '" title="删除这条记录">✕</button>'
+                + '</li>';
+        }).join('');
+        const label = d === today ? '今天' : (d === shiftDate(today, -1) ? '昨天' : d);
+        return '<div class="day-group"><div class="day-label">' + escHtml(label) + ' <span class="hint-text">' + dayGroups[d].length + ' 笔</span></div><ul class="checkin-list">' + list + '</ul></div>';
     }).join('');
     const prog = sceneProgress();
         const rs = roverStatus();
@@ -2987,8 +3005,8 @@ function renderCheckinPanel() {
             <button class="btn btn-gold" id="btnManual">补记</button>
         </div>
 
-        <h4>今日记录 <span class="hint-text">${dateLabel(today)} · ${wf.icon} ${escHtml(wf.name)} · 共 ${st.todayEntries.length} 笔</span></h4>
-        ${rows ? `<ul class="checkin-list">${rows}</ul>` : `<div class="empty-state"><div class="empty-icon">🛻</div><div>今天火星车还没有发动。</div><div class="small">开一轮土豆钟，或者手动补记一笔。</div></div>`}
+        <h4>全部记录 <span class="hint-text">共 ${allEntries.length} 笔 · 点击任务名可改名，✕ 可删除</span></h4>
+        ${rows || `<div class="empty-state"><div class="empty-icon">🛻</div><div>还没有任何记录。</div><div class="small">开一轮土豆钟，或者手动补记一笔。</div></div>`}
         <p class="hint-text" style="margin-top:10px">🥔 规则：专注 ≤ ${POTATO_MINUTES} 分钟记「温室苗圃」，不计土豆；超过 ${POTATO_MINUTES} 分钟的部分按 ${POTATO_PER_MIN} kg/分钟 结算。见闻每 ${SCENE_SEGMENT_MIN} 分钟续一句，攒得越久，看到的越多。</p>
     `;
 }
