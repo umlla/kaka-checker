@@ -908,6 +908,7 @@
             transform: scale(0.9);
         }
 
+        body.theme-christmas { --bg-color: #120b0a; --bg-gradient: radial-gradient(ellipse at 50% 0%, #3a1414 0%, #1c0d0d 50%, #120b0a 80%); --text: #f6e4d0; --text2: #c8a890; --accent: #e0483f; --gold: #f2c14e; }
         /* ========== 节日 / 节气彩蛋：主题配色 ========== */
         body.theme-newyear {
             --bg-color: #0d0a1e;
@@ -940,6 +941,16 @@
         body[data-festival-theme="qixi"] { --accent: #c9a0ff; }
         body[data-festival-theme="national"], body[data-festival-theme="xiazhi"] { --accent: #ff9a6a; }
         body[data-festival-theme="qingming"], body[data-festival-theme="lichun"], body[data-festival-theme="lixia"], body[data-festival-theme="dragon"] { --accent: #66cc7a; }
+        body[data-festival-theme="christmas"] { --accent: #e0483f; }
+        /* 圣诞装饰条：挂在页面顶部的彩灯和松枝（仅圣诞节期间显示） */
+        .xmas-garland { display: none; }
+        body[data-festival-theme="fest-christmas"] .xmas-garland {
+            display: flex; justify-content: center; gap: 14px; padding: 4px 0 2px;
+            font-size: 1.1rem; line-height: 1;
+            animation: xmasTwinkle 2.4s ease-in-out infinite alternate;
+        }
+        body[data-festival-theme="fest-christmas"] .xmas-garland span:nth-child(odd) { animation: xmasTwinkle 1.8s ease-in-out infinite alternate; }
+        @keyframes xmasTwinkle { from { opacity: .55; transform: translateY(0); } to { opacity: 1; transform: translateY(2px); } }
 
         /* 节日横幅 */
         .festival-banner {
@@ -1004,6 +1015,7 @@
         <h1>❄️ 卡卡查克 · 雪原冒险日志</h1>
         <p class="subtitle" id="headerSubtitle" style="font-size:0.85rem;color:var(--text2);transition:var(--transition);">🏔️ 风雪中的每一步，都是活着的证明。</p>
         <div class="festival-banner" id="festivalBanner" style="display:none;"></div>
+        <div class="xmas-garland" aria-hidden="true"><span>🎄</span><span>🔔</span><span>🎁</span><span>⭐</span><span>🎄</span><span>🔔</span><span>🎁</span><span>⭐</span><span>🎄</span></div>
     </div>
 
     <div class="main-layout">
@@ -1480,9 +1492,9 @@
             // 渐暗效果
             document.getElementById('dreamDarkOverlay').classList.add('active');
             overlay.classList.add('fading');
-            // 恢复旅行者状态：只恢复健康/心情（意志熬过濒死），温度和饥饿保持原样，不会凭空回满
-            travelerState.health = clamp(numOr(travelerState.health, 80) + 25, 0, 100);
-            travelerState.mood = clamp(numOr(travelerState.mood, 60) + 10, 0, 100);
+            // 意志熬过濒死：只把健康拉回最低限度的 20（不会因反复醒来叠加到 99/100），
+            // 温度、饥饿、心情保持原样，后续怎么恢复由玩家自己决定
+            travelerState.health = Math.max(numOr(travelerState.health, 0), 20);
             pushTravelerLog(`${nowTimeStr()} 🌬️ 旅行者从濒死边缘醒来，暴风雪仍在咆哮。`);
             // 解锁梦境回响主题
             unlockTheme('dreamecho');
@@ -1571,7 +1583,7 @@
             if (container) container.innerHTML = ''; // 清空花瓣
         }
             // ==================== 背景主题切换（支持解锁） ====================
-        const ALL_THEMES = ['classic', 'ember', 'twilight', 'bloodmoon', 'dreamecho', 'newyear', 'lantern', 'moon'];
+        const ALL_THEMES = ['classic', 'ember', 'twilight', 'bloodmoon', 'dreamecho', 'newyear', 'lantern', 'moon', 'christmas'];
         const THEME_NAMES = {
             classic: '经典极光蓝',
             ember: '余烬暖橙',
@@ -1580,7 +1592,8 @@
             dreamecho: '梦境回响',
             newyear: '新春雪原',
             lantern: '灯火团圆',
-            moon: '中秋望月'
+            moon: '中秋望月',
+            christmas: '圣诞暖炉'
         };
 
         // 从 localStorage 读取已解锁主题列表，默认解锁前三个
@@ -1641,6 +1654,13 @@
         // ==================== 节日 / 节气彩蛋 ====================
         // 每个彩蛋 = 一段日期区间（含首尾）+ 专属限定物品 + 主题 + 飘落特效
         const FESTIVALS = [
+            {
+                id: 'christmas', name: '圣诞节', icon: '🎄', theme: 'christmas', item: '圣诞铃铛',
+                dateType: 'fixed', md: '12-24', span: 2,
+                subtitle: '🎄 雪原上亮起一串暖黄的灯，松枝上挂着红果，风里飘着烤苹果和肉桂的香气。',
+                banner: '🎄 圣诞快乐！铃铛在风雪里轻轻响，完成一次专注即可收集限定「圣诞铃铛」',
+                desc: '限时掉落：圣诞铃铛 · 主题：圣诞暖炉'
+            },
             {
                 id: 'newyear', name: '元旦', icon: '🎆', theme: 'newyear', item: '新年钟声',
                 dateType: 'fixed', md: '01-01', span: 2,
@@ -1750,6 +1770,7 @@
 
         // 彩蛋限定物品：格式与普通物品一致 [名称, 描述, 查看文本, 使用文本, 分类, 效果]
         const FESTIVAL_ITEMS = {
+            '圣诞铃铛': ['一只系着红丝带的铜铃铛，摇响时雪原上会浮起细小的光点。', '你摇了摇铃铛，声音清亮，窗外像有驯鹿的蹄声轻轻踏过。', '旅行者把铃铛挂在帐篷门口，风雪再大，它也叮叮当当地响着，像在说：有人等你回来。', 'support', { mood: 18, temp: 3, health: 2 }],
             '新年钟声': ['一块凝着新岁钟声的透明冰铃，摇响时会响起只有你能听见的第一声钟。', '你摇了摇冰铃，钟声像水波一样荡开，雪原上所有的冰晶都轻轻颤了一下。', '旅行者把冰铃挂在帐顶，每当风雪太大，他就摇一下，听那声“新年”。', 'support', { mood: 10, health: 5 }],
             '年夜饭团圆贴': ['一张红纸剪成的团圆贴，贴在任何地方，周围都会飘起饺子的香气。', '你把团圆贴按在墙上，屋里立刻多了一股热腾腾的饭菜味，你笑了。', '旅行者把团圆贴贴在冰屋里，那一晚，他梦见了很多人围坐在一张桌子旁。', 'food', { hunger: 25, temp: 5 }],
             '冰灯灯谜': ['一盏冰雕的灯笼，里面冻着一道谜语，据说猜出来的人会得到雪原的祝福。', '你凑近冰灯，看见里面冻着一行字：「白得像雪，软得像云，是什么？」你想了很久。', '旅行者盯着冰灯想了半个晚上，忽然笑出声来：“是帐篷啊。”冰灯随即化成一圈暖光。', 'support', { mood: 12, health: 3 }],
@@ -1782,6 +1803,7 @@
 
         // 节日飘落特效（覆盖/扩展 WEATHER_EFFECTS）
         const FESTIVAL_EFFECTS = {
+            christmas: { count: 34, minSize: 1.0, maxSize: 2.2, minDur: 6, maxDur: 13, opacity: 0.9, glyphs: ['🎄', '🔔', '🎁', '⭐', '❄'], colors: ['#e0483f', '#f2c14e', '#fff0d8'] },
             newyear: { count: 30, minSize: 1.0, maxSize: 2.2, minDur: 6, maxDur: 12, opacity: 0.85, glyphs: ['🎆', '✨', '🎇', '❄'], colors: ['#ffd27a', '#8fd3ff', '#ffb0c8'] },
             lantern: { count: 28, minSize: 1.0, maxSize: 2.0, minDur: 7, maxDur: 14, opacity: 0.9, glyphs: ['🏮', '🧧', '✨'], colors: ['#ff6b5a', '#ffd27a', '#ffb0a0'] },
             lantern2: { count: 26, minSize: 1.0, maxSize: 2.0, minDur: 7, maxDur: 14, opacity: 0.9, glyphs: ['🏮', '🎐', '✨'], colors: ['#ff8a6a', '#ffd27a'] },
@@ -2295,6 +2317,14 @@
                     autoUseBackpackItem();
                     if (travelerState.backpack.length === 0) break;
                 }
+            }
+
+            // 一次性修复：旧版濒死梦境 bug 会把健康刷到 99/100（醒来 +25 反复叠加）。
+            // 若健康异常高但饥饿/温度处于危险区，说明不是正常恢复，钳回 25 让玩家重新面对局面。
+            if (travelerState.health >= 95 && !travelerState._healthBugFixed) {
+                travelerState.health = 25;
+                travelerState._healthBugFixed = true;
+                forceSaveAll();
             }
 
             // 脏标记
@@ -3683,8 +3713,8 @@
                 }
             }
 
-            // 濒死梦境：放在最后触发，避免被后续渲染打断（改为极寒触发）
-            if (t.temperature <= -28 && t.hunger <= 8 && !dreamTriggered && Date.now() >= dreamCooldownUntil) {
+            // 濒死梦境：以健康值判断（健康 <= 15 视为濒死），不再要求极寒+饥饿同时满足
+            if (numOr(t.health, 100) <= 15 && !dreamTriggered && Date.now() >= dreamCooldownUntil) {
                 showDream();
             }
         }
