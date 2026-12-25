@@ -1479,9 +1479,11 @@
             // 渐暗效果
             document.getElementById('dreamDarkOverlay').classList.add('active');
             overlay.classList.add('fading');
-            // 恢复旅行者状态
+            // 恢复旅行者状态：健康/心情 + 把温度和饥饿拉回安全线，否则 2.5 秒后又会被判定濒死再次进入梦境
             travelerState.health = clamp(numOr(travelerState.health, 80) + 25, 0, 100);
             travelerState.mood = clamp(numOr(travelerState.mood, 60) + 10, 0, 100);
+            travelerState.temperature = Math.max(numOr(travelerState.temperature, -10), -10);
+            travelerState.hunger = Math.max(numOr(travelerState.hunger, 70), 35);
             pushTravelerLog(`${nowTimeStr()} 🌬️ 旅行者从濒死边缘醒来，暴风雪仍在咆哮。`);
             // 解锁梦境回响主题
             unlockTheme('dreamecho');
@@ -1492,6 +1494,7 @@
                 overlay.classList.remove('fading');
                 document.getElementById('dreamDarkOverlay').classList.remove('active');
                 dreamTriggered = false; // 允许再次触发（如果你希望再次濒死时弹出）
+                try { updateTravelerBar(); } catch (e) { /* 忽略 */ }
             }, 2500);
         }
 
