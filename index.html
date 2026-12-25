@@ -1445,6 +1445,7 @@
             tentLevel: travelerState.tentLevel || 0
         };
         let dreamTriggered = false;      // 防止重复触发
+        let dreamCooldownUntil = 0;      // 醒来后的冷却，避免条件未改善时立刻再次弹出
         let dreamClickCount = 0;         // 继续沉睡点击次数
         const DREAM_MAX_CLICKS = 5;      // 出现醒来按钮所需点击数
         let dreamPetalInterval = null;   // 保存花瓣生成定时器，便于停止
@@ -1479,21 +1480,20 @@
             // 渐暗效果
             document.getElementById('dreamDarkOverlay').classList.add('active');
             overlay.classList.add('fading');
-            // 恢复旅行者状态：健康/心情 + 把温度和饥饿拉回安全线，否则 2.5 秒后又会被判定濒死再次进入梦境
+            // 恢复旅行者状态：只恢复健康/心情（意志熬过濒死），温度和饥饿保持原样，不会凭空回满
             travelerState.health = clamp(numOr(travelerState.health, 80) + 25, 0, 100);
             travelerState.mood = clamp(numOr(travelerState.mood, 60) + 10, 0, 100);
-            travelerState.temperature = Math.max(numOr(travelerState.temperature, -10), -10);
-            travelerState.hunger = Math.max(numOr(travelerState.hunger, 70), 35);
             pushTravelerLog(`${nowTimeStr()} 🌬️ 旅行者从濒死边缘醒来，暴风雪仍在咆哮。`);
             // 解锁梦境回响主题
             unlockTheme('dreamecho');
             forceSaveAll();
-            // 延迟移除覆盖层，配合动画
+            // 延迟移除覆盖层，配合动画；给 30 分钟冷却，避免状态没改善时立刻再次被拉入梦境
+            dreamCooldownUntil = Date.now() + 30 * 60 * 1000;
             setTimeout(() => {
                 overlay.style.display = 'none';
                 overlay.classList.remove('fading');
                 document.getElementById('dreamDarkOverlay').classList.remove('active');
-                dreamTriggered = false; // 允许再次触发（如果你希望再次濒死时弹出）
+                dreamTriggered = false;
                 try { updateTravelerBar(); } catch (e) { /* 忽略 */ }
             }, 2500);
         }
@@ -3684,7 +3684,7 @@
             }
 
             // 濒死梦境：放在最后触发，避免被后续渲染打断（改为极寒触发）
-            if (t.temperature <= -28 && t.hunger <= 8 && !dreamTriggered) {
+            if (t.temperature <= -28 && t.hunger <= 8 && !dreamTriggered && Date.now() >= dreamCooldownUntil) {
                 showDream();
             }
         }
